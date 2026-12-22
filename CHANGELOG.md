@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.0.1] - First version: a minimal app against a simulator of the server
+
 ### Added
 
 - **The common structure of the suite:** the shared repository checks in `tools/` with a CI workflow that runs them, the README layout of the suite in the eight languages, a banner, the Architecture and Repository Structure pictures, contribution, support and conduct documents, and the issue and pull request templates. The security policy now describes the code that exists.

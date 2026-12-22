@@ -18,7 +18,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
   <img src="https://img.shields.io/badge/Tests-54-2EA043.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.0.0-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.0.1-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="成熟度：脚手架">
 </p>
 
@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| 版本 | `0.0.0` |
+| 版本 | `0.0.1` |
 | 成熟度 | 脚手架 |
 | 测试 | 54 |
 | 技术栈 | Rust |
