@@ -52,6 +52,8 @@ Un'app volutamente piccola. Niente di questo è ancora scritto:
 * Mostrare lo stato delle macchine dell'officina, come lo riporta EH3D-SERVER.
 * Chiedere al server un arresto morbido. Non sostituirebbe l'arresto fisico della macchina.
 
+La prima versione sarà un'app minima che funzionerà solo contro un simulatore del server. Non si collegherà a un server reale né a una macchina reale finché ciò non sarà stato provato a parte.
+
 ## 🧩 Ruolo in EH3D
 
 EH3D-WATCH vuole essere lo schermo da polso dell'officina EH3D, un compagno molto più piccolo delle app per telefono, che parla con EH3D-SERVER.

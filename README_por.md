@@ -52,6 +52,8 @@ Uma aplicação deliberadamente pequena. Nada disto está ainda escrito:
 * Mostrar o estado das máquinas da oficina, tal como o EH3D-SERVER o comunica.
 * Pedir ao servidor uma paragem suave. Não substituiria a paragem física da máquina.
 
+A primeira versão será uma aplicação mínima que funcionará apenas contra um simulador do servidor. Não se ligará a um servidor real nem a uma máquina real até isso ter sido testado à parte.
+
 ## 🧩 Papel no EH3D
 
 O EH3D-WATCH pretende ser o ecrã de pulso da oficina EH3D, um companheiro muito mais pequeno das aplicações de telemóvel, que comunica com o EH3D-SERVER.

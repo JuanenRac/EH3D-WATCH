@@ -52,6 +52,8 @@ Une application volontairement petite. Rien de ceci n'est encore écrit :
 * Afficher l'état des machines de l'atelier, tel qu'EH3D-SERVER le rapporte.
 * Demander au serveur un arrêt doux. Il ne remplacerait pas l'arrêt physique de la machine.
 
+La première version sera une application minimale qui ne fonctionnera que contre un simulateur du serveur. Elle ne se connectera ni à un serveur réel ni à une machine réelle tant que cela n'aura pas été testé à part.
+
 ## 🧩 Rôle dans EH3D
 
 EH3D-WATCH doit être l'écran au poignet de l'atelier EH3D, un compagnon bien plus petit des applications de téléphone, qui parle à EH3D-SERVER.
