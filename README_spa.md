@@ -28,7 +28,7 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Versión | 0.0.1 (sin publicar) |
+| Versión | `0.0.0` |
 | Madurez | Andamiaje |
 | Pruebas | 54 |
 | Pila tecnológica | Rust |

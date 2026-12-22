@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.1",
+  "ecosystem": "EH3D",
+  "name": "EH3D-WATCH",
+  "version": "0.0.0",
+  "role": "client",
+  "stack": "rust",
+  "technologies": [
+    "Rust",
+    "Markdown"
+  ],
+  "deployment_target": "user-pc",
+  "maturity": "scaffolding",
+  "evidence": "simulator",
+  "hardware_bound": false,
+  "family": "PHOENIX",
+  "parent": null,
+  "depends_on": [],
+  "build": "cargo build --release; cargo test",
+  "notes": "Scaffolding: a minimal Rust library and command line that show the state of the machines and ask for a soft hold of a job. It has only run against a simulator of the server; no real server, watch or machine."
+}

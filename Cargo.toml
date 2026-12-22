@@ -1,6 +1,6 @@
 [package]
 name = "eh3d-watch"
-version = "0.0.1"
+version = "0.0.0"
 edition = "2021"
 rust-version = "1.88"
 description = "The minimal wrist companion of the EH3D workshop: the state of the machines and a soft hold of a job, against a simulator of the server only"

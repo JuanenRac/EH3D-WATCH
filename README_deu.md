@@ -28,7 +28,7 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Version | 0.0.1 (nicht veröffentlicht) |
+| Version | `0.0.0` |
 | Reifegrad | Gerüst |
 | Tests | 54 |
 | Technik | Rust |

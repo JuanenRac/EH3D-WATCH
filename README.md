@@ -28,7 +28,7 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Version | 0.0.1 (not released) |
+| Version | `0.0.0` |
 | Maturity | Scaffolding |
 | Tests | 54 |
 | Stack | Rust |

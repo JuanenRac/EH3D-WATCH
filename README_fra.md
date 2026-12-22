@@ -28,7 +28,7 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Version | 0.0.1 (non publiée) |
+| Version | `0.0.0` |
 | Maturité | Échafaudage |
 | Tests | 54 |
 | Technologies | Rust |
