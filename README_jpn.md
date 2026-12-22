@@ -4,6 +4,10 @@ Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 GPL-3.0-or-later - see LICENSE
 ============================================================================= -->
 
+<p align="center">
+  <img src="images/EH3D_WATCH_BANNER.svg" alt="EH3D-WATCH banner" width="100%">
+</p>
+
 # EH3D-WATCH
 
 <p align="center"><a href="README.md">🇺🇸 English</a> | <a href="README_spa.md">🇪🇸 Español</a> | <a href="README_fra.md">🇫🇷 Français</a> | <a href="README_ita.md">🇮🇹 Italiano</a> | <a href="README_deu.md">🇩🇪 Deutsch</a> | <a href="README_zho.md">🇨🇳 中文</a> | 🇯🇵 <b>日本語</b> | <a href="README_por.md">🇵🇹 Português</a></p>
@@ -13,6 +17,8 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
+  <img src="https://img.shields.io/badge/Tests-54-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Version-0.0.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="成熟度: 足場段階">
 </p>
 
@@ -24,7 +30,7 @@ GPL-3.0-or-later - see LICENSE
 
 > **安全に関する状態：** 安全システムではなく、機械の非常停止の代わりにはなりません。腕時計から送る一時停止はネットワークとサーバーに依存し、遅れて届くことがあり、ジョブを一時停止する依頼にすぎません。穴または経路の終わりまで機械は動き続けることがあります。一時停止は初期状態でオフで、確認を求めます。
 
-## 📋 概要
+## 📋 ひと目で
 
 | | |
 |---|---|
@@ -33,6 +39,8 @@ GPL-3.0-or-later - see LICENSE
 | テスト | 54 |
 | 技術構成 | Rust |
 | 実機 | いいえ：シミュレーターに対してのみ |
+
+**移動：** [概要](#-概要) · [アーキテクチャ](#-アーキテクチャ) · [クイックスタート](#-クイックスタート) · [テスト](#-テスト) · [リポジトリの構成](#-リポジトリの構成) · [関連プロジェクト](#-関連プロジェクト)
 
 ## 🚦 プロジェクトの状況
 
@@ -45,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 | 実際の利用 | 🔴 | 腕時計、実際のサーバー、機械では一度も実行したことがありません。 |
 | ドキュメント | 🟡 | 8 言語の README、適用範囲、要件、状態、セキュリティポリシー、変更履歴。 |
 
-## 🎯 できること
+## 🎯 概要
 
 意図的に小さく作ったプログラムです。使うのはサーバーのシミュレーターだけです。
 
@@ -57,6 +65,83 @@ GPL-3.0-or-later - see LICENSE
 ## 🧩 EH3D での役割
 
 EH3D-WATCH は、EH3D の作業場の手首の画面となる予定です。スマートフォンアプリよりずっと小さな相棒で、EH3D-SERVER と通信します。
+
+## 🏛️ アーキテクチャ
+
+<p align="center">
+  <img src="images/architecture.svg" alt="EH3D-WATCH のアーキテクチャ：利用者、構成要素、応答の出どころ" width="100%">
+</p>
+
+コマンドラインは腕時計のロジックに問い合わせます。この版で応答するのは内蔵シミュレーターだけです。EH3D-SERVER のインターフェースはドキュメントに基づいて追従しており、稼働中のサーバーとは比較していません。図は `docs/architecture.json` から描き、コードと照合しています。
+
+## 🚀 クイックスタート
+
+Rust ツールチェーン（バージョンは `rust-toolchain.toml`）と、リポジトリのチェック用に Python 3.10 以降が必要です。すべてシミュレーターに対して動作します。最後のコマンドは、一時停止が初期状態でオフのため拒否されます。
+
+```bash
+cargo build --release
+cargo run -- status
+cargo run -- hold bench-router --yes
+```
+
+## 🧪 テスト
+
+`cargo test` はコンピューター上でシミュレーターに対して 54 件のテストを実行します。CI は書式チェック、警告をエラーとする clippy、Linux と Windows でのテスト、そしてリポジトリと図のチェックを実行します。
+
+```bash
+cargo test
+python -I tools/ci_validate.py
+```
+
+## 🏗️ ビルドとリリース
+
+バージョンは `Cargo.toml` と `eh3d.project.json` にあり、各バージョンの項目が [CHANGELOG.md](CHANGELOG.md) にあります。`cargo build --release` はコンピューター用のライブラリと `eh3d-watch` プログラムをビルドします。腕時計用のアプリやパッケージはありません。
+
+## 📂 リポジトリの構成
+
+<p align="center">
+  <img src="images/repository-structure.svg" alt="EH3D-WATCH のリポジトリ構成" width="100%">
+</p>
+
+<details>
+<summary>ツリーのテキスト版</summary>
+
+```text
+EH3D-WATCH/
+├── src/
+│   ├── cli.rs main.rs                           コマンドライン
+│   ├── watch.rs fleet.rs                        画面の行、ソフト一時停止、機械一覧の読み取り
+│   ├── sim.rs transport.rs                      サーバーのシミュレーターと問い合わせ方法
+│   ├── config.rs lang.rs error.rs               設定、8 言語、エラーコード
+│   └── lib.rs                                   ライブラリのルート
+├── docs/                                        適用範囲、要件、状態、アイデア、図のデータ
+├── tests/                                       要件一覧のテスト
+├── tools/                                       リポジトリのチェックと図のツール
+├── images/                                      バナーと 2 つの図
+├── .github/                                     CI ワークフロー、Issue と PR のテンプレート
+├── watch.default.cfg                            調整できる全ての値（安全な初期値）
+├── eh3d.project.json                            マニフェスト：バージョン、役割、成熟度
+├── Cargo.toml Cargo.lock rust-toolchain.toml    Rust パッケージと固定ツールチェーン
+├── AGENTS.md CHANGELOG.md                       変更の規則と変更履歴
+├── SECURITY.md SUPPORT.md                       脆弱性の報告と問い合わせ先
+└── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   貢献方法、行動規範、ライセンス
+```
+
+</details>
+
+## 🗺️ ロードマップと既知の制限
+
+**現在の既知の制限**
+
+* サーバーのシミュレーターのみです。腕時計アプリ、実際のサーバー、機械は試していません。
+
+**次の予定**
+
+* 実際のサーバーに接続する前に、腕時計のプラットフォームを選び、ログイン情報の保管方法を決めます（[未実装](docs/NOT_YET.md) を参照）。
+
+## 🌍 言語
+
+README は英語、スペイン語、フランス語、イタリア語、ドイツ語、中国語、日本語、ヨーロッパポルトガル語で用意されています。
 
 ## 🔗 関連プロジェクト
 
@@ -72,10 +157,12 @@ EH3D-WATCH は、EH3D の作業場の手首の画面となる予定です。ス�
 * [未実装](docs/NOT_YET.md)
 * [変更履歴](CHANGELOG.md)
 * [セキュリティポリシー](SECURITY.md)
+* [リポジトリ変更の規則](AGENTS.md)
 
-## 🌍 言語
+## 🤝 コントリビュートとコミュニティ
 
-README は英語、スペイン語、フランス語、イタリア語、ドイツ語、中国語、日本語、ヨーロッパポルトガル語で用意されています。
+* プルリクエストの前に `python -I tools/ci_validate.py` と `cargo test` を実行してください。両方が成功する必要があります。[CONTRIBUTING.md](CONTRIBUTING.md) と[行動規範](CODE_OF_CONDUCT.md)を参照してください。
+* 脆弱性は非公開で報告してください：[SECURITY.md](SECURITY.md)。質問、アイデア、報告は electrohobby3d@gmail.com へ（[SUPPORT.md](SUPPORT.md)）。
 
 ## 👤 作者
 

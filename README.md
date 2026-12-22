@@ -4,6 +4,10 @@ Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 GPL-3.0-or-later - see LICENSE
 ============================================================================= -->
 
+<p align="center">
+  <img src="images/EH3D_WATCH_BANNER.svg" alt="EH3D-WATCH banner" width="100%">
+</p>
+
 # EH3D-WATCH
 
 <p align="center">🇺🇸 <b>English</b> | <a href="README_spa.md">🇪🇸 Español</a> | <a href="README_fra.md">🇫🇷 Français</a> | <a href="README_ita.md">🇮🇹 Italiano</a> | <a href="README_deu.md">🇩🇪 Deutsch</a> | <a href="README_zho.md">🇨🇳 中文</a> | <a href="README_jpn.md">🇯🇵 日本語</a> | <a href="README_por.md">🇵🇹 Português</a></p>
@@ -13,6 +17,8 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
+  <img src="https://img.shields.io/badge/Tests-54-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Version-0.0.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturity: scaffolding">
 </p>
 
@@ -34,6 +40,8 @@ GPL-3.0-or-later - see LICENSE
 | Stack | Rust |
 | On real hardware | No: only against a simulator |
 
+**Jump to:** [Overview](#-overview) · [Architecture](#-architecture) · [Quick start](#-quick-start) · [Testing](#-testing) · [Repository Structure](#-repository-structure) · [Related Projects](#-related-projects)
+
 ## 🚦 Project status
 
 🟢 Done and verified · 🟡 Works, with known limits · 🟠 Partly done or not verified yet · 🔴 Not done or not working
@@ -45,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 | Real use | 🔴 | Never run on a watch, against a real server or on a machine. |
 | Documentation | 🟡 | README in eight languages, scope, requirements, status, security policy and changelog. |
 
-## 🎯 What it does
+## 🎯 Overview
 
 A deliberately small program. Only the simulator of the server is used:
 
@@ -57,6 +65,83 @@ It does not connect to a real server or to a real machine. Every sentence is in 
 ## 🧩 Role in EH3D
 
 EH3D-WATCH is meant to be the wrist screen of the EH3D workshop, a much smaller companion of the phone apps that talks to EH3D-SERVER.
+
+## 🏛️ Architecture
+
+<p align="center">
+  <img src="images/architecture.svg" alt="EH3D-WATCH architecture: who uses it, what it holds and where the answers come from" width="100%">
+</p>
+
+The command line asks the watch logic, which in this version is answered only by the built-in simulator. The interface of EH3D-SERVER is followed from its documentation and has not been compared with a running server. The picture is drawn from `docs/architecture.json` and checked against the code.
+
+## 🚀 Quick start
+
+You need a Rust toolchain (the version is in `rust-toolchain.toml`) and Python 3.10 or newer for the repository checks. Everything runs against the simulator; the last command is refused because the hold is off by default.
+
+```bash
+cargo build --release
+cargo run -- status
+cargo run -- hold bench-router --yes
+```
+
+## 🧪 Testing
+
+`cargo test` runs 54 tests on a computer, against the simulator. The CI runs the format check, clippy with warnings as errors and the tests on Linux and Windows, and the checks of the repository and of its pictures.
+
+```bash
+cargo test
+python -I tools/ci_validate.py
+```
+
+## 🏗️ Build & Release
+
+The version lives in `Cargo.toml` and in `eh3d.project.json`, and each version has its entry in [CHANGELOG.md](CHANGELOG.md). `cargo build --release` builds the library and the `eh3d-watch` program for a computer; there is no application or package for a watch.
+
+## 📂 Repository Structure
+
+<p align="center">
+  <img src="images/repository-structure.svg" alt="Repository structure of EH3D-WATCH" width="100%">
+</p>
+
+<details>
+<summary>Text version of the tree</summary>
+
+```text
+EH3D-WATCH/
+├── src/
+│   ├── cli.rs main.rs                           the command line
+│   ├── watch.rs fleet.rs                        screen lines, soft hold and the reading of the fleet
+│   ├── sim.rs transport.rs                      simulator of the server and how it is asked
+│   ├── config.rs lang.rs error.rs               settings, eight languages and error codes
+│   └── lib.rs                                   the root of the library
+├── docs/                                        scope, requirements, status, ideas and picture data
+├── tests/                                       check of the register of requirements
+├── tools/                                       repository check and picture tools
+├── images/                                      banner and the two pictures
+├── .github/                                     CI workflows, issue and pull request templates
+├── watch.default.cfg                            every tuned value, with safe defaults
+├── eh3d.project.json                            manifest: version, role and maturity
+├── Cargo.toml Cargo.lock rust-toolchain.toml    Rust package and pinned toolchain
+├── AGENTS.md CHANGELOG.md                       rules for changes and what changed
+├── SECURITY.md SUPPORT.md                       how to report a vulnerability and where to ask
+└── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   contributing, code of conduct and licence
+```
+
+</details>
+
+## 🗺️ Roadmap & Known limits
+
+**Known limits today**
+
+* Only a simulator of the server: no watch application, no real server and no machine has been tried.
+
+**Next**
+
+* Choose the watch platform and decide how a login is kept, before anything connects to a real server (see [Not yet](docs/NOT_YET.md)).
+
+## 🌍 Languages
+
+The README exists in English, Spanish, French, Italian, German, Chinese, Japanese and European Portuguese.
 
 ## 🔗 Related Projects
 
@@ -72,10 +157,12 @@ EH3D-WATCH is meant to be the wrist screen of the EH3D workshop, a much smaller 
 * [Not yet](docs/NOT_YET.md)
 * [Changelog](CHANGELOG.md)
 * [Security policy](SECURITY.md)
+* [Rules for changing the repository](AGENTS.md)
 
-## 🌍 Languages
+## 🤝 Contributing & Community
 
-The README exists in English, Spanish, French, Italian, German, Chinese, Japanese and European Portuguese.
+* Before a pull request run `python -I tools/ci_validate.py` and `cargo test`: both must pass. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+* Report a vulnerability privately: [SECURITY.md](SECURITY.md). Questions, ideas and reports: electrohobby3d@gmail.com ([SUPPORT.md](SUPPORT.md)).
 
 ## 👤 AUTHOR
 

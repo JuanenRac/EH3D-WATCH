@@ -1,0 +1,120 @@
+{
+  "repo": "EH3D-WATCH",
+  "ecosystem": "eh3d",
+  "tagline": "The state of the machines and a soft hold, against a simulator only.",
+  "description": "A person uses the command line of EH3D-WATCH, which reads the settings and asks the watch logic for one line per machine or for a soft hold of a job. In this version the answers come only from a built-in simulator of the server; no real server, watch or machine is involved.",
+  "columns": [
+    "WHO USES IT",
+    "THIS REPOSITORY",
+    "ANSWERS FROM"
+  ],
+  "nodes": [
+    {
+      "id": "person",
+      "column": 0,
+      "level": "external",
+      "title": "A person",
+      "lines": [
+        "at a terminal; there is",
+        "no watch application"
+      ]
+    },
+    {
+      "id": "cli",
+      "column": 1,
+      "level": "tested",
+      "title": "Command line",
+      "lines": [
+        "status, hold, scenarios,",
+        "settings, eight languages"
+      ],
+      "code": [
+        "src/cli.rs",
+        "src/main.rs",
+        "src/lang.rs"
+      ]
+    },
+    {
+      "id": "logic",
+      "column": 1,
+      "level": "tested",
+      "title": "Watch logic",
+      "lines": [
+        "screen lines, limits,",
+        "hold off by default"
+      ],
+      "code": [
+        "src/watch.rs",
+        "src/fleet.rs"
+      ]
+    },
+    {
+      "id": "settings",
+      "column": 1,
+      "level": "tested",
+      "title": "Settings",
+      "lines": [
+        "every tuned value,",
+        "safe by default"
+      ],
+      "code": [
+        "watch.default.cfg",
+        "src/config.rs"
+      ]
+    },
+    {
+      "id": "sim",
+      "column": 2,
+      "level": "tested",
+      "title": "Simulator",
+      "lines": [
+        "built in; plays the",
+        "answers of the server"
+      ],
+      "code": [
+        "src/sim.rs",
+        "src/transport.rs"
+      ]
+    },
+    {
+      "id": "server",
+      "column": 2,
+      "level": "config",
+      "title": "EH3D-SERVER",
+      "lines": [
+        "its interface is followed,",
+        "never contacted"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "person",
+      "to": "cli",
+      "label": "types",
+      "level": "tested"
+    },
+    {
+      "from": "cli",
+      "to": "logic",
+      "level": "tested"
+    },
+    {
+      "from": "settings",
+      "to": "logic",
+      "level": "tested"
+    },
+    {
+      "from": "logic",
+      "to": "sim",
+      "label": "asks",
+      "level": "tested"
+    }
+  ],
+  "legend": {
+    "tested": "covered by tests on a computer",
+    "config": "not connected in this version",
+    "external": "outside this repository"
+  },
+  "footer": "Never run on a watch, against a real server or on a machine."
+}

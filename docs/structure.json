@@ -1,0 +1,268 @@
+{
+  "repo": "EH3D-WATCH",
+  "ecosystem": "eh3d",
+  "svg": "en",
+  "exempt": [],
+  "tagline": {
+    "en": "Two levels: the folders, and the files that carry the logic.",
+    "es": "Dos niveles: las carpetas y los ficheros que llevan la lógica.",
+    "de": "Zwei Ebenen: die Ordner und die Dateien, die die Logik tragen.",
+    "fr": "Deux niveaux : les dossiers et les fichiers qui portent la logique.",
+    "it": "Due livelli: le cartelle e i file che portano la logica.",
+    "ja": "2階層：フォルダと、ロジックを担うファイル。",
+    "zh": "两个层级：文件夹，以及承载逻辑的文件。",
+    "pt": "Dois níveis: as pastas e os ficheiros que levam a lógica."
+  },
+  "cards": [
+    {
+      "name": "src/",
+      "sub": {
+        "en": "the library and the command line",
+        "es": "la biblioteca y la línea de órdenes",
+        "de": "die Bibliothek und die Kommandozeile",
+        "fr": "la bibliothèque et la ligne de commande",
+        "it": "la libreria e la riga di comando",
+        "ja": "ライブラリとコマンドライン",
+        "zh": "库和命令行",
+        "pt": "a biblioteca e a linha de comandos"
+      },
+      "span": 3,
+      "accent": "a",
+      "rows": [
+        {
+          "name": "cli.rs  main.rs",
+          "desc": {
+            "en": "the command line",
+            "es": "la línea de órdenes",
+            "de": "die Kommandozeile",
+            "fr": "la ligne de commande",
+            "it": "la riga di comando",
+            "ja": "コマンドライン",
+            "zh": "命令行",
+            "pt": "a linha de comandos"
+          },
+          "tree_name": "cli.rs main.rs"
+        },
+        {
+          "name": "watch.rs  fleet.rs",
+          "desc": {
+            "en": "screen lines, soft hold and the reading of the fleet",
+            "es": "líneas de pantalla, pausa suave y lectura de la flota",
+            "de": "Bildschirmzeilen, sanfter Halt und Lesen der Flotte",
+            "fr": "lignes d'écran, suspension douce et lecture de la flotte",
+            "it": "righe dello schermo, sospensione morbida e lettura della flotta",
+            "ja": "画面の行、ソフト一時停止、機械一覧の読み取り",
+            "zh": "屏幕文字行、软暂停和机群读取",
+            "pt": "linhas do ecrã, pausa suave e leitura da frota"
+          },
+          "tree_name": "watch.rs fleet.rs"
+        },
+        {
+          "name": "sim.rs  transport.rs",
+          "desc": {
+            "en": "simulator of the server and how it is asked",
+            "es": "simulador del servidor y cómo se le pregunta",
+            "de": "Simulator des Servers und wie er gefragt wird",
+            "fr": "simulateur du serveur et la façon de l'interroger",
+            "it": "simulatore del server e come viene interrogato",
+            "ja": "サーバーのシミュレーターと問い合わせ方法",
+            "zh": "服务器模拟器及其查询方式",
+            "pt": "simulador do servidor e como é consultado"
+          },
+          "tree_name": "sim.rs transport.rs"
+        },
+        {
+          "name": "config.rs  lang.rs  error.rs",
+          "desc": {
+            "en": "settings, eight languages and error codes",
+            "es": "ajustes, ocho idiomas y códigos de error",
+            "de": "Einstellungen, acht Sprachen und Fehlercodes",
+            "fr": "réglages, huit langues et codes d'erreur",
+            "it": "impostazioni, otto lingue e codici di errore",
+            "ja": "設定、8 言語、エラーコード",
+            "zh": "设置、八种语言和错误代码",
+            "pt": "definições, oito idiomas e códigos de erro"
+          },
+          "tree_name": "config.rs lang.rs error.rs"
+        },
+        {
+          "name": "lib.rs",
+          "desc": {
+            "en": "the root of the library",
+            "es": "la raíz de la biblioteca",
+            "de": "die Wurzel der Bibliothek",
+            "fr": "la racine de la bibliothèque",
+            "it": "la radice della libreria",
+            "ja": "ライブラリのルート",
+            "zh": "库的根模块",
+            "pt": "a raiz da biblioteca"
+          }
+        }
+      ]
+    },
+    {
+      "name": {
+        "en": "Other folders and the files at the root",
+        "es": "Otras carpetas y los ficheros de la raíz",
+        "de": "Weitere Ordner und die Dateien im Wurzelverzeichnis",
+        "fr": "Autres dossiers et fichiers à la racine",
+        "it": "Altre cartelle e i file nella radice",
+        "ja": "その他のフォルダーとルートのファイル",
+        "zh": "其他文件夹和根目录文件",
+        "pt": "Outras pastas e os ficheiros da raiz"
+      },
+      "span": 3,
+      "accent": "b",
+      "kind": "group",
+      "rows": [
+        {
+          "name": "docs/",
+          "desc": {
+            "en": "scope, requirements, status, ideas and picture data",
+            "es": "alcance, requisitos, estado, ideas y datos de las imágenes",
+            "de": "Umfang, Anforderungen, Status, Ideen und Bilddaten",
+            "fr": "périmètre, exigences, état, idées et données des images",
+            "it": "ambito, requisiti, stato, idee e dati delle immagini",
+            "ja": "適用範囲、要件、状態、アイデア、図のデータ",
+            "zh": "范围、需求、状态、想法和图片数据",
+            "pt": "âmbito, requisitos, estado, ideias e dados das imagens"
+          }
+        },
+        {
+          "name": "tests/",
+          "desc": {
+            "en": "check of the register of requirements",
+            "es": "prueba del registro de requisitos",
+            "de": "Test des Anforderungsregisters",
+            "fr": "test du registre des exigences",
+            "it": "test del registro dei requisiti",
+            "ja": "要件一覧のテスト",
+            "zh": "需求登记表测试",
+            "pt": "teste do registo de requisitos"
+          }
+        },
+        {
+          "name": "tools/",
+          "desc": {
+            "en": "repository check and picture tools",
+            "es": "comprobación del repositorio y herramientas de imágenes",
+            "de": "Repository-Prüfung und Bild-Werkzeuge",
+            "fr": "contrôle du dépôt et outils des images",
+            "it": "controllo del repository e strumenti delle immagini",
+            "ja": "リポジトリのチェックと図のツール",
+            "zh": "仓库检查与图片工具",
+            "pt": "verificação do repositório e ferramentas das imagens"
+          }
+        },
+        {
+          "name": "images/",
+          "desc": {
+            "en": "banner and the two pictures",
+            "es": "banner y las dos imágenes",
+            "de": "Banner und die zwei Bilder",
+            "fr": "bannière et les deux images",
+            "it": "banner e le due immagini",
+            "ja": "バナーと 2 つの図",
+            "zh": "横幅图和两张图",
+            "pt": "banner e as duas imagens"
+          }
+        },
+        {
+          "name": ".github/",
+          "desc": {
+            "en": "CI workflows, issue and pull request templates",
+            "es": "flujos de CI y plantillas de issues y pull requests",
+            "de": "CI-Workflows, Vorlagen für Issues und Pull Requests",
+            "fr": "workflows de CI, modèles d'issues et de pull requests",
+            "it": "workflow di CI, modelli di issue e pull request",
+            "ja": "CI ワークフロー、Issue と PR のテンプレート",
+            "zh": "CI 工作流、Issue 和 PR 模板",
+            "pt": "fluxos de CI, modelos de issues e pull requests"
+          }
+        },
+        {
+          "name": "watch.default.cfg",
+          "desc": {
+            "en": "every tuned value, with safe defaults",
+            "es": "todos los valores ajustables, seguros de serie",
+            "de": "alle abgestimmten Werte, sicher voreingestellt",
+            "fr": "toutes les valeurs réglées, sûres par défaut",
+            "it": "tutti i valori regolabili, sicuri di serie",
+            "ja": "調整できる全ての値（安全な初期値）",
+            "zh": "所有可调的值，默认安全",
+            "pt": "todos os valores ajustáveis, seguros de origem"
+          }
+        },
+        {
+          "name": "eh3d.project.json",
+          "desc": {
+            "en": "manifest: version, role and maturity",
+            "es": "manifiesto: versión, rol y madurez",
+            "de": "Manifest: Version, Rolle und Reifegrad",
+            "fr": "manifeste : version, rôle et maturité",
+            "it": "manifesto: versione, ruolo e maturità",
+            "ja": "マニフェスト：バージョン、役割、成熟度",
+            "zh": "清单：版本、角色和成熟度",
+            "pt": "manifesto: versão, papel e maturidade"
+          }
+        },
+        {
+          "name": "Cargo.toml  Cargo.lock  rust-toolchain.toml",
+          "desc": {
+            "en": "Rust package and pinned toolchain",
+            "es": "paquete de Rust y toolchain fijada",
+            "de": "Rust-Paket und feste Toolchain",
+            "fr": "paquet Rust et toolchain épinglée",
+            "it": "pacchetto Rust e toolchain fissata",
+            "ja": "Rust パッケージと固定ツールチェーン",
+            "zh": "Rust 包与固定工具链",
+            "pt": "pacote Rust e toolchain fixada"
+          },
+          "tree_name": "Cargo.toml Cargo.lock rust-toolchain.toml"
+        },
+        {
+          "name": "AGENTS.md  CHANGELOG.md",
+          "desc": {
+            "en": "rules for changes and what changed",
+            "es": "reglas para cambiar y qué ha cambiado",
+            "de": "Regeln für Änderungen und was sich geändert hat",
+            "fr": "règles de modification et ce qui a changé",
+            "it": "regole per le modifiche e cosa è cambiato",
+            "ja": "変更の規則と変更履歴",
+            "zh": "修改规则和变更内容",
+            "pt": "regras para alterar e o que mudou"
+          },
+          "tree_name": "AGENTS.md CHANGELOG.md"
+        },
+        {
+          "name": "SECURITY.md  SUPPORT.md",
+          "desc": {
+            "en": "how to report a vulnerability and where to ask",
+            "es": "cómo informar de una vulnerabilidad y dónde preguntar",
+            "de": "Schwachstellen melden und Fragen stellen",
+            "fr": "signaler une vulnérabilité et poser des questions",
+            "it": "come segnalare una vulnerabilità e dove chiedere",
+            "ja": "脆弱性の報告と問い合わせ先",
+            "zh": "如何报告漏洞及在哪里提问",
+            "pt": "como comunicar uma vulnerabilidade e onde perguntar"
+          },
+          "tree_name": "SECURITY.md SUPPORT.md"
+        },
+        {
+          "name": "CONTRIBUTING.md  LICENSE",
+          "desc": {
+            "en": "contributing, code of conduct and licence",
+            "es": "cómo contribuir, código de conducta y licencia",
+            "de": "Mitwirken, Verhaltenskodex und Lizenz",
+            "fr": "contribuer, code de conduite et licence",
+            "it": "contribuire, codice di condotta e licenza",
+            "ja": "貢献方法、行動規範、ライセンス",
+            "zh": "参与贡献、行为准则和许可证",
+            "pt": "como contribuir, código de conduta e licença"
+          },
+          "tree_name": "CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE"
+        }
+      ]
+    }
+  ]
+}

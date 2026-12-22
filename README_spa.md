@@ -4,6 +4,10 @@ Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 GPL-3.0-or-later - see LICENSE
 ============================================================================= -->
 
+<p align="center">
+  <img src="images/EH3D_WATCH_BANNER.svg" alt="EH3D-WATCH banner" width="100%">
+</p>
+
 # EH3D-WATCH
 
 <p align="center"><a href="README.md">🇺🇸 English</a> | 🇪🇸 <b>Español</b> | <a href="README_fra.md">🇫🇷 Français</a> | <a href="README_ita.md">🇮🇹 Italiano</a> | <a href="README_deu.md">🇩🇪 Deutsch</a> | <a href="README_zho.md">🇨🇳 中文</a> | <a href="README_jpn.md">🇯🇵 日本語</a> | <a href="README_por.md">🇵🇹 Português</a></p>
@@ -13,6 +17,8 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
+  <img src="https://img.shields.io/badge/Tests-54-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Version-0.0.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Madurez: andamiaje">
 </p>
 
@@ -34,6 +40,8 @@ GPL-3.0-or-later - see LICENSE
 | Pila tecnológica | Rust |
 | En hardware real | No: solo contra un simulador |
 
+**Ir a:** [Resumen](#-resumen) · [Arquitectura](#-arquitectura) · [Inicio rápido](#-inicio-rápido) · [Pruebas](#-pruebas) · [Estructura del repositorio](#-estructura-del-repositorio) · [Proyectos relacionados](#-proyectos-relacionados)
+
 ## 🚦 Estado del proyecto
 
 🟢 Hecho y verificado · 🟡 Funciona, con límites conocidos · 🟠 Hecho a medias o sin verificar · 🔴 Sin hacer o sin funcionar
@@ -45,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 | Uso real | 🔴 | Nunca se ha ejecutado en un reloj, contra un servidor real ni en una máquina. |
 | Documentación | 🟡 | README en ocho idiomas, alcance, requisitos, estado, política de seguridad y registro de cambios. |
 
-## 🎯 Qué hace
+## 🎯 Resumen
 
 Un programa deliberadamente pequeño. Solo se usa el simulador del servidor:
 
@@ -57,6 +65,83 @@ No se conecta a un servidor real ni a una máquina real. Cada frase está en och
 ## 🧩 Papel en EH3D
 
 EH3D-WATCH quiere ser la pantalla de muñeca del taller EH3D, un acompañante mucho más pequeño de las apps de móvil que habla con EH3D-SERVER.
+
+## 🏛️ Arquitectura
+
+<p align="center">
+  <img src="images/architecture.svg" alt="Arquitectura de EH3D-WATCH: quién lo usa, qué contiene y de dónde vienen las respuestas" width="100%">
+</p>
+
+La línea de órdenes pregunta a la lógica del reloj, que en esta versión solo recibe respuestas del simulador incorporado. La interfaz de EH3D-SERVER se sigue a partir de su documentación y no se ha comparado con un servidor en marcha. La imagen se dibuja a partir de `docs/architecture.json` y se comprueba contra el código.
+
+## 🚀 Inicio rápido
+
+Hace falta una toolchain de Rust (la versión está en `rust-toolchain.toml`) y Python 3.10 o posterior para las comprobaciones del repositorio. Todo funciona contra el simulador; la última orden se rechaza porque la pausa está desactivada de serie.
+
+```bash
+cargo build --release
+cargo run -- status
+cargo run -- hold bench-router --yes
+```
+
+## 🧪 Pruebas
+
+`cargo test` ejecuta 54 pruebas en un ordenador, contra el simulador. La CI pasa la comprobación de formato, clippy con los avisos como errores y las pruebas en Linux y Windows, además de las comprobaciones del repositorio y de sus imágenes.
+
+```bash
+cargo test
+python -I tools/ci_validate.py
+```
+
+## 🏗️ Compilación y publicación
+
+La versión está en `Cargo.toml` y en `eh3d.project.json`, y cada versión tiene su entrada en [CHANGELOG.md](CHANGELOG.md). `cargo build --release` compila la biblioteca y el programa `eh3d-watch` para un ordenador; no hay aplicación ni paquete para reloj.
+
+## 📂 Estructura del repositorio
+
+<p align="center">
+  <img src="images/repository-structure.svg" alt="Estructura del repositorio EH3D-WATCH" width="100%">
+</p>
+
+<details>
+<summary>Versión en texto del árbol</summary>
+
+```text
+EH3D-WATCH/
+├── src/
+│   ├── cli.rs main.rs                           la línea de órdenes
+│   ├── watch.rs fleet.rs                        líneas de pantalla, pausa suave y lectura de la flota
+│   ├── sim.rs transport.rs                      simulador del servidor y cómo se le pregunta
+│   ├── config.rs lang.rs error.rs               ajustes, ocho idiomas y códigos de error
+│   └── lib.rs                                   la raíz de la biblioteca
+├── docs/                                        alcance, requisitos, estado, ideas y datos de las imágenes
+├── tests/                                       prueba del registro de requisitos
+├── tools/                                       comprobación del repositorio y herramientas de imágenes
+├── images/                                      banner y las dos imágenes
+├── .github/                                     flujos de CI y plantillas de issues y pull requests
+├── watch.default.cfg                            todos los valores ajustables, seguros de serie
+├── eh3d.project.json                            manifiesto: versión, rol y madurez
+├── Cargo.toml Cargo.lock rust-toolchain.toml    paquete de Rust y toolchain fijada
+├── AGENTS.md CHANGELOG.md                       reglas para cambiar y qué ha cambiado
+├── SECURITY.md SUPPORT.md                       cómo informar de una vulnerabilidad y dónde preguntar
+└── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   cómo contribuir, código de conducta y licencia
+```
+
+</details>
+
+## 🗺️ Hoja de ruta y límites conocidos
+
+**Límites conocidos hoy**
+
+* Solo un simulador del servidor: no se ha probado ninguna aplicación de reloj, servidor real ni máquina.
+
+**Siguiente**
+
+* Elegir la plataforma de reloj y decidir cómo se guarda el inicio de sesión, antes de que nada se conecte a un servidor real (ver [Pendiente](docs/NOT_YET.md)).
+
+## 🌍 Idiomas
+
+El README existe en inglés, español, francés, italiano, alemán, chino, japonés y portugués europeo.
 
 ## 🔗 Proyectos relacionados
 
@@ -72,10 +157,12 @@ EH3D-WATCH quiere ser la pantalla de muñeca del taller EH3D, un acompañante mu
 * [Pendiente](docs/NOT_YET.md)
 * [Registro de cambios](CHANGELOG.md)
 * [Política de seguridad](SECURITY.md)
+* [Reglas para cambiar el repositorio](AGENTS.md)
 
-## 🌍 Idiomas
+## 🤝 Contribuir y comunidad
 
-El README existe en inglés, español, francés, italiano, alemán, chino, japonés y portugués europeo.
+* Antes de una pull request ejecuta `python -I tools/ci_validate.py` y `cargo test`: ambos deben pasar. Ver [CONTRIBUTING.md](CONTRIBUTING.md) y el [código de conducta](CODE_OF_CONDUCT.md).
+* Informa de una vulnerabilidad en privado: [SECURITY.md](SECURITY.md). Preguntas, ideas e informes: electrohobby3d@gmail.com ([SUPPORT.md](SUPPORT.md)).
 
 ## 👤 AUTOR
 

@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **The common structure of the suite:** the shared repository checks in `tools/` with a CI workflow that runs them, the README layout of the suite in the eight languages, a banner, the Architecture and Repository Structure pictures, contribution, support and conduct documents, and the issue and pull request templates. The security policy now describes the code that exists.
+
 - A project manifest (`eh3d.project.json`) and the version row of the eight READMEs in the form the release tools read.
 
 - **The minimal app, against a simulator of the server only:** a Rust library and a command line (`eh3d-watch status`, `hold`, `scenarios`, `settings`) that read the fleet of the server (`GET /api/v1/fleet`) with limits and show one short line for each machine (its name, what it is doing, how far its job is and whether it is held), in the eight languages. The identifiers of the machines and jobs are checked to be safe before they go into an address, a damaged answer is an error with a stable code (`EH3D-WATCH-001` to `-020`) and the exit codes follow the convention of the suite (0 done, 1 a failure of the work, 2 a wrong use). The simulator plays idle, busy, waiting, held, no link, no login, a login that may only look, a job that cannot be held and an answer that is not JSON. 54 tests; nothing was tried on a watch, on a real server or on a machine, and the settings accept only the simulator.
