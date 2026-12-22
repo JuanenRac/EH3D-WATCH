@@ -8,31 +8,31 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center"><a href="README.md">🇺🇸 English</a> | <a href="README_spa.md">🇪🇸 Español</a> | <a href="README_fra.md">🇫🇷 Français</a> | 🇮🇹 <b>Italiano</b> | <a href="README_deu.md">🇩🇪 Deutsch</a> | <a href="README_zho.md">🇨🇳 中文</a> | <a href="README_jpn.md">🇯🇵 日本語</a> | <a href="README_por.md">🇵🇹 Português</a></p>
 
-### L'app per orologio dei programmi EH3D: prevista, non ancora scritta
+### L'app per orologio dei programmi EH3D: un'app minima che funziona solo contro un simulatore
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Maturity-planned-lightgrey.svg" alt="Maturity: planned">
+  <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturità: impalcatura">
 </p>
 
 ---
 
-**Controllo di onestà - cosa funziona oggi:** niente. Questo repository contiene solo la documentazione e la licenza. Non ci sono codice sorgente, compilazione, test né versioni pubblicate, e nulla è stato provato su un orologio.
+**Controllo di onestà - cosa funziona oggi:** una libreria Rust e un programma a riga di comando (`eh3d-watch`) con 54 test che girano su un computer: mostra lo stato delle macchine e può chiedere una sospensione morbida di un lavoro, ma solo contro un simulatore del server. Non è mai stato eseguito su un orologio, contro un server reale né su una macchina, e non esiste ancora un'applicazione per orologio.
 
 ---
 
-> **Stato della sicurezza:** non c'è nessuna app da installare. Quando esisterà non sarà un sistema di sicurezza e non sostituirà l'arresto di emergenza della macchina: un arresto inviato da un orologio dipende dalla rete e dal server.
+> **Stato di sicurezza:** non è un sistema di sicurezza e non sostituisce l'arresto di emergenza della macchina. Una sospensione inviata da un orologio dipende dalla rete e dal server, può arrivare in ritardo ed è solo una richiesta di mettere in pausa un lavoro: la macchina può continuare a muoversi fino alla fine del foro o del percorso. La sospensione è disattivata di serie e chiede una conferma.
 
 ## 📋 In breve
 
 | | |
 |---|---|
-| Versione | nessuna per ora |
-| Maturità | Prevista |
-| Test | nessuno |
-| Tecnologie | non ancora decise |
-| Su hardware reale | No: non c'è niente da eseguire |
+| Versione | 0.0.1 (non pubblicata) |
+| Maturità | Impalcatura |
+| Test | 54 |
+| Tecnologie | Rust |
+| Su hardware reale | No: solo contro un simulatore |
 
 ## 🚦 Stato del progetto
 
@@ -40,19 +40,19 @@ GPL-3.0-or-later - see LICENSE
 
 | Area | Stato | Cosa significa qui |
 |---|---|---|
-| Software | 🔴 | Ancora nessun codice sorgente. |
-| Test | 🔴 | Ancora nessun test. |
-| Uso reale | 🔴 | Mai eseguita su un orologio né contro un server. |
-| Documentazione | 🟡 | README in otto lingue, politica di sicurezza e registro delle modifiche. |
+| Software | 🟡 | Libreria e riga di comando contro un simulatore; nessuna applicazione per orologio. |
+| Test | 🟡 | 54 test superati (`cargo test`) contro il simulatore, con risposte danneggiate e ogni rifiuto del server. |
+| Uso reale | 🔴 | Mai eseguito su un orologio, contro un server reale né su una macchina. |
+| Documentazione | 🟡 | README in otto lingue, ambito, requisiti, stato, politica di sicurezza e registro delle modifiche. |
 
-## 🎯 Ambito previsto
+## 🎯 Cosa fa
 
-Un'app volutamente piccola. Niente di questo è ancora scritto:
+Un programma volutamente piccolo. Si usa solo il simulatore del server:
 
-* Mostrare lo stato delle macchine dell'officina, come lo riporta EH3D-SERVER.
-* Chiedere al server un arresto morbido. Non sostituirebbe l'arresto fisico della macchina.
+* Mostra lo stato delle macchine dell'officina, una breve riga ciascuna, come lo riporta la flotta di EH3D-SERVER (`eh3d-watch status`).
+* Chiede al server di sospendere il lavoro di una macchina (`eh3d-watch hold MACCHINA --yes`). È disattivato di serie (`soft_hold_enabled = 0` nelle impostazioni), chiede una conferma e non invia mai un arresto né un arresto di emergenza.
 
-La prima versione sarà un'app minima che funzionerà solo contro un simulatore del server. Non si collegherà a un server reale né a una macchina reale finché ciò non sarà stato provato a parte.
+Non si collega né a un server reale né a una macchina reale. Ogni frase è in otto lingue e ogni valore regolabile è in `watch.default.cfg`.
 
 ## 🧩 Ruolo in EH3D
 
@@ -66,6 +66,10 @@ EH3D-WATCH vuole essere lo schermo da polso dell'officina EH3D, un compagno molt
 
 ## 📚 Documentazione
 
+* [Ambito](docs/SCOPE.md)
+* [Requisiti](docs/REQUIREMENTS.md)
+* [Stato](docs/STATUS.md)
+* [Non ancora](docs/NOT_YET.md)
 * [Registro delle modifiche](CHANGELOG.md)
 * [Politica di sicurezza](SECURITY.md)
 

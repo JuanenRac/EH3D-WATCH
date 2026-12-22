@@ -8,31 +8,31 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center"><a href="README.md">🇺🇸 English</a> | <a href="README_spa.md">🇪🇸 Español</a> | <a href="README_fra.md">🇫🇷 Français</a> | <a href="README_ita.md">🇮🇹 Italiano</a> | <a href="README_deu.md">🇩🇪 Deutsch</a> | 🇨🇳 <b>中文</b> | <a href="README_jpn.md">🇯🇵 日本語</a> | <a href="README_por.md">🇵🇹 Português</a></p>
 
-### EH3D 程序的手表应用：已列入计划，尚未编写
+### EH3D 程序的手表应用：只针对模拟器运行的最小应用
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Maturity-planned-lightgrey.svg" alt="Maturity: planned">
+  <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="成熟度：脚手架">
 </p>
 
 ---
 
-**如实说明 - 目前实际能运行的内容：** 没有。本仓库只包含文档和许可证。没有源代码、构建、测试或发布版本，也没有在任何手表上做过尝试。
+**诚实检查 - 目前实际能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-watch`），有 54 个在计算机上运行的测试：它显示机器的状态，并可以请求对任务进行软暂停，但只针对服务器的模拟器。它从未在手表上、真实服务器上或机器上运行过，目前还没有手表应用。
 
 ---
 
-> **安全状态：** 目前没有可安装的应用。即使将来完成，它也不是安全系统，不能替代机器的急停按钮：从手表发出的停止指令依赖网络和服务器。
+> **安全状态：** 它不是安全系统，也不能代替机器的紧急停止。从手表发出的暂停依赖网络和服务器，可能延迟到达，只是请求暂停任务：机器可能继续运动，直到当前孔或路径结束。暂停默认关闭，并且需要确认。
 
 ## 📋 概览
 
 | | |
 |---|---|
-| 版本 | 尚无 |
-| 成熟度 | 计划中 |
-| 测试 | 无 |
-| 技术栈 | 尚未确定 |
-| 真实硬件 | 否：没有可运行的内容 |
+| 版本 | 0.0.1（未发布） |
+| 成熟度 | 脚手架 |
+| 测试 | 54 |
+| 技术栈 | Rust |
+| 真实硬件 | 否：仅针对模拟器 |
 
 ## 🚦 项目状态
 
@@ -40,19 +40,19 @@ GPL-3.0-or-later - see LICENSE
 
 | 领域 | 状态 | 在本仓库中的含义 |
 |---|---|---|
-| 软件 | 🔴 | 尚无源代码。 |
-| 测试 | 🔴 | 尚无测试。 |
-| 实际使用 | 🔴 | 从未在手表上运行，也未连接过服务器。 |
-| 文档 | 🟡 | 八种语言的 README、安全政策和更新日志。 |
+| 软件 | 🟡 | 针对模拟器的库和命令行；没有手表应用。 |
+| 测试 | 🟡 | 54 个测试通过（`cargo test`），针对模拟器，包含损坏的响应和服务器的每种拒绝。 |
+| 实际使用 | 🔴 | 从未在手表上、真实服务器上或机器上运行过。 |
+| 文档 | 🟡 | 八种语言的 README、范围、需求、状态、安全策略和变更日志。 |
 
-## 🎯 计划范围
+## 🎯 功能
 
-一个有意保持小巧的应用。以下内容均尚未编写：
+这是一个刻意做得很小的程序。只使用服务器的模拟器：
 
-* 按照 EH3D-SERVER 的报告显示车间机器的状态。
-* 向服务器请求软停止。它不能替代机器上的物理停止装置。
+* 显示车间机器的状态，每台一行简短文字，来自 EH3D-SERVER 的机群报告（`eh3d-watch status`）。
+* 请求服务器暂停某台机器的任务（`eh3d-watch hold 机器 --yes`）。默认关闭（设置中 `soft_hold_enabled = 0`），需要确认，并且从不发送停止或紧急停止。
 
-第一个版本将是一个最小化的应用，只对服务器的模拟器运行。在另行测试之前，它不会连接真实的服务器或真实的机器。
+它不连接真实服务器或真实机器。每句话都有八种语言，所有可调的值都在 `watch.default.cfg` 中。
 
 ## 🧩 在 EH3D 中的角色
 
@@ -66,6 +66,10 @@ EH3D-WATCH 打算作为 EH3D 车间的腕上屏幕，是手机应用的一个小
 
 ## 📚 文档
 
+* [范围](docs/SCOPE.md)
+* [需求](docs/REQUIREMENTS.md)
+* [状态](docs/STATUS.md)
+* [尚未实现](docs/NOT_YET.md)
 * [更新日志](CHANGELOG.md)
 * [安全政策](SECURITY.md)
 

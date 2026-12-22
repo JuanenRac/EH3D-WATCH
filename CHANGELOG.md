@@ -4,7 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The minimal app, against a simulator of the server only:** a Rust library and a command line (`eh3d-watch status`, `hold`, `scenarios`, `settings`) that read the fleet of the server (`GET /api/v1/fleet`) with limits and show one short line for each machine (its name, what it is doing, how far its job is and whether it is held), in the eight languages. The identifiers of the machines and jobs are checked to be safe before they go into an address, a damaged answer is an error with a stable code (`EH3D-WATCH-001` to `-020`) and the exit codes follow the convention of the suite (0 done, 1 a failure of the work, 2 a wrong use). The simulator plays idle, busy, waiting, held, no link, no login, a login that may only look, a job that cannot be held and an answer that is not JSON. 54 tests; nothing was tried on a watch, on a real server or on a machine, and the settings accept only the simulator.
+- **A soft hold of a job:** `eh3d-watch hold MACHINE --yes` asks the server to pause the active job of one machine (`POST /api/v1/jobs/{id}/pause`) and nothing else: it never sends the stop of a machine or an emergency stop, it says that it was asked and that it is not an emergency stop, and it shows a refusal of the server as a refusal. It is off unless the settings say `soft_hold_enabled = 1` and it asks for a confirmation unless they say `confirm_required = 0`.
+- **Every tuned value is in `watch.default.cfg`** (width of the screen, limits of what is read, the two switches of the hold, the source of the answers and the scenario of the simulator); a key that is not known or a value out of its range is refused with its line, and a test keeps the file equal to the defaults of the code.
+- **The documents of the project:** `docs/SCOPE.md`, `docs/REQUIREMENTS.md` (15 requirements, 12 implemented and 3 blocked, each with the test that shows it), `docs/STATUS.md`, `docs/NOT_YET.md` and `AGENTS.md`, checked by `tests/reqs.rs`, and a workflow that runs the format, the lints and the tests on Linux and Windows.
+
 ### Changed
+
+- The README in the eight languages tells what the app does and does not do (status table, scope, safety note and links to the documents) instead of saying that nothing is written.
 
 - The README says that the first version will be a minimal app that runs only against a simulator of the server, not against a real server or machine.
 
