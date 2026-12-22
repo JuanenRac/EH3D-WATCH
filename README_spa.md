@@ -52,6 +52,8 @@ Una app deliberadamente pequeña. Nada de esto está escrito todavía:
 * Mostrar el estado de las máquinas del taller, tal como lo informa EH3D-SERVER.
 * Pedir al servidor una parada suave. No sustituiría a la parada física de la máquina.
 
+La primera versión será una app mínima que funcionará solo contra un simulador del servidor. No se conectará a un servidor real ni a una máquina real hasta que eso se haya probado aparte.
+
 ## 🧩 Papel en EH3D
 
 EH3D-WATCH quiere ser la pantalla de muñeca del taller EH3D, un acompañante mucho más pequeño de las apps de móvil que habla con EH3D-SERVER.

@@ -52,6 +52,8 @@ A deliberately small app. None of this is written yet:
 * Show the state of the machines of the workshop, as EH3D-SERVER reports it.
 * Ask the server for a soft stop. It would not replace the physical stop of the machine.
 
+The first version will be a minimal app that runs only against a simulator of the server. It will not connect to a real server or to a real machine until that has been tested separately.
+
 ## 🧩 Role in EH3D
 
 EH3D-WATCH is meant to be the wrist screen of the EH3D workshop, a much smaller companion of the phone apps that talks to EH3D-SERVER.

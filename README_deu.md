@@ -52,6 +52,8 @@ Eine bewusst kleine App. Nichts davon ist bisher geschrieben:
 * Den Zustand der Maschinen der Werkstatt anzeigen, so wie ihn EH3D-SERVER meldet.
 * Den Server um einen sanften Halt bitten. Er würde den physischen Halt der Maschine nicht ersetzen.
 
+Die erste Version wird eine minimale App sein, die nur gegen einen Simulator des Servers läuft. Mit einem echten Server oder einer echten Maschine verbindet sie sich erst, wenn das getrennt getestet wurde.
+
 ## 🧩 Rolle in EH3D
 
 EH3D-WATCH soll der Bildschirm am Handgelenk für die EH3D-Werkstatt sein, ein viel kleinerer Begleiter der Telefon-Apps, der mit EH3D-SERVER spricht.
