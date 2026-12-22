@@ -8,31 +8,31 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center">🇺🇸 <b>English</b> | <a href="README_spa.md">🇪🇸 Español</a> | <a href="README_fra.md">🇫🇷 Français</a> | <a href="README_ita.md">🇮🇹 Italiano</a> | <a href="README_deu.md">🇩🇪 Deutsch</a> | <a href="README_zho.md">🇨🇳 中文</a> | <a href="README_jpn.md">🇯🇵 日本語</a> | <a href="README_por.md">🇵🇹 Português</a></p>
 
-### The watch app of the EH3D programs: planned, not written yet
+### The watch app of the EH3D programs: a minimal app that runs against a simulator only
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Maturity-planned-lightgrey.svg" alt="Maturity: planned">
+  <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturity: scaffolding">
 </p>
 
 ---
 
-**Honesty check - what actually runs today:** nothing. This repository holds the documentation and the licence only. There is no source code, no build, no test and no release, and nothing has been tried on a watch.
+**Honesty check - what actually runs today:** a Rust library and a command line (`eh3d-watch`) with 54 tests that run on a computer: it shows the state of the machines and can ask for a soft hold of a job, but only against a simulator of the server. It has never run on a watch, against a real server or on a machine, and there is no application for a watch yet.
 
 ---
 
-> **Safety and security status:** there is no app to install. When it exists it will not be a safety system and will not replace the emergency stop of the machine: a stop sent from a watch depends on the network and on the server.
+> **Safety and security status:** it is not a safety system and does not replace the emergency stop of the machine. A hold sent from a watch depends on the network and on the server, may arrive late, and is only a request to pause a job: the machine may keep moving until the end of the hole or path. The hold is off by default and asks for a confirmation.
 
 ## 📋 At a glance
 
 | | |
 |---|---|
-| Version | none yet |
-| Maturity | Planned |
-| Tests | none |
-| Stack | not settled yet |
-| On real hardware | No: there is nothing to run |
+| Version | 0.0.1 (not released) |
+| Maturity | Scaffolding |
+| Tests | 54 |
+| Stack | Rust |
+| On real hardware | No: only against a simulator |
 
 ## 🚦 Project status
 
@@ -40,19 +40,19 @@ GPL-3.0-or-later - see LICENSE
 
 | Area | State | What it means here |
 |---|---|---|
-| Software | 🔴 | No source code yet. |
-| Tests | 🔴 | No tests yet. |
-| Real use | 🔴 | Never run on a watch or against a server. |
-| Documentation | 🟡 | README in eight languages, security policy and changelog. |
+| Software | 🟡 | Library and command line against a simulator; no application for a watch. |
+| Tests | 🟡 | 54 tests pass (`cargo test`) against the simulator, with damaged answers and every refusal of the server. |
+| Real use | 🔴 | Never run on a watch, against a real server or on a machine. |
+| Documentation | 🟡 | README in eight languages, scope, requirements, status, security policy and changelog. |
 
-## 🎯 Planned scope
+## 🎯 What it does
 
-A deliberately small app. None of this is written yet:
+A deliberately small program. Only the simulator of the server is used:
 
-* Show the state of the machines of the workshop, as EH3D-SERVER reports it.
-* Ask the server for a soft stop. It would not replace the physical stop of the machine.
+* Shows the state of the machines of the workshop, one short line each, as the fleet of EH3D-SERVER reports it (`eh3d-watch status`).
+* Asks the server to hold (pause) the job of a machine (`eh3d-watch hold MACHINE --yes`). It is off by default (`soft_hold_enabled = 0` in the settings), asks for a confirmation and never sends a stop or an emergency stop.
 
-The first version will be a minimal app that runs only against a simulator of the server. It will not connect to a real server or to a real machine until that has been tested separately.
+It does not connect to a real server or to a real machine. Every sentence is in eight languages and every tuned value is in `watch.default.cfg`.
 
 ## 🧩 Role in EH3D
 
@@ -66,6 +66,10 @@ EH3D-WATCH is meant to be the wrist screen of the EH3D workshop, a much smaller 
 
 ## 📚 Documentation
 
+* [Scope](docs/SCOPE.md)
+* [Requirements](docs/REQUIREMENTS.md)
+* [Status](docs/STATUS.md)
+* [Not yet](docs/NOT_YET.md)
 * [Changelog](CHANGELOG.md)
 * [Security policy](SECURITY.md)
 
