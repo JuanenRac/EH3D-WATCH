@@ -304,7 +304,7 @@ mod tests {
             let cut = (seed as usize) % base.len();
             let mut bytes = base.as_bytes().to_vec();
             bytes.truncate(cut);
-            if seed % 3 == 0 && !bytes.is_empty() {
+            if seed.is_multiple_of(3) && !bytes.is_empty() {
                 let at = (seed as usize >> 8) % bytes.len();
                 bytes[at] = b'{';
             }
