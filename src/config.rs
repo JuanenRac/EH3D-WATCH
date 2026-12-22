@@ -227,7 +227,7 @@ mod tests {
 
     #[test]
     fn a_file_over_the_limit_or_missing_is_refused() {
-        let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("config_limit");
+        let dir = std::env::temp_dir().join(format!("eh3d_watch_cfg_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let big = dir.join("big.cfg");
         std::fs::write(&big, vec![b'#'; MAX_CONFIG_BYTES as usize + 1]).unwrap();

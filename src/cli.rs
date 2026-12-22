@@ -242,7 +242,7 @@ mod tests {
     }
 
     fn settings(name: &str, text: &str) -> String {
-        let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("cli_settings");
+        let dir = std::env::temp_dir().join(format!("eh3d_watch_cli_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(name);
         std::fs::write(&path, text).unwrap();
