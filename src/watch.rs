@@ -102,6 +102,14 @@ impl<T: Transport> Watch<T> {
         Fleet::parse(&response.body, self.config.max_body_bytes)
     }
 
+    fn source(&self) -> Msg {
+        if self.transport.simulated() {
+            Msg::Simulator
+        } else {
+            Msg::RealServer
+        }
+    }
+
     fn state_text(&self, machine: &Machine) -> String {
         let base = match &machine.state {
             State::Idle => Msg::StateIdle.text(self.lang).to_string(),
@@ -119,7 +127,7 @@ impl<T: Transport> Watch<T> {
     /// The lines of the screen: a line for the simulator, then one for each machine (cut to the width of the screen), then how many were left out.
     pub fn screen(&self, fleet: &Fleet) -> Vec<String> {
         let width = self.config.line_chars;
-        let mut lines = vec![cut(Msg::Simulator.text(self.lang), width)];
+        let mut lines = vec![cut(self.source().text(self.lang), width)];
         if fleet.machines.is_empty() {
             lines.push(cut(Msg::NoMachines.text(self.lang), width));
             return lines;
@@ -315,7 +323,7 @@ impl<T: Transport> Watch<T> {
     pub fn stop_screen(&self, report: &StopReport) -> Vec<String> {
         let width = self.config.line_chars;
         let mut lines = vec![
-            cut(Msg::Simulator.text(self.lang), width),
+            cut(self.source().text(self.lang), width),
             Msg::StopSent.text(self.lang).to_string(),
         ];
         if report.machines.is_empty() {
@@ -365,9 +373,10 @@ impl<T: Transport> Watch<T> {
     /// What to add when a pause of everything was tried, and there is no report of it: the person has to act on the machine.
     pub fn stop_unsure_text(&self, error: &WatchError) -> Option<&'static str> {
         match error {
-            WatchError::Link(_) | WatchError::Input(_) | WatchError::Server { .. } => {
-                Some(Msg::StopUnsure.text(self.lang))
-            }
+            WatchError::Link(_)
+            | WatchError::Input(_)
+            | WatchError::Server { .. }
+            | WatchError::NotLoggedIn => Some(Msg::StopUnsure.text(self.lang)),
             _ => None,
         }
     }
@@ -392,9 +401,8 @@ impl<T: Transport> Watch<T> {
             WatchError::UnknownMachine(_) => Msg::ErrorUnknownMachine.text(self.lang),
             WatchError::StopDisabled => Msg::StopDisabled.text(self.lang),
             WatchError::StopNotConfirmed => Msg::StopNotConfirmed.text(self.lang),
-            WatchError::Config(_) | WatchError::OnlySimulator(_) | WatchError::Usage(_) => {
-                Msg::ErrorRefused.text(self.lang)
-            }
+            WatchError::NotLoggedIn => Msg::ErrorNoLogin.text(self.lang),
+            WatchError::Config(_) | WatchError::Usage(_) => Msg::ErrorRefused.text(self.lang),
         }
     }
 }

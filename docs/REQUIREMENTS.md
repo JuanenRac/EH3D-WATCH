@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and saw it work; nothing here is validated.
 
-The register has 21 requirements: 18 implemented, 0 prototype, 3 planned and 0 validated. By progress: 18 done, 0 partial, 0 pending and 3 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 25 requirements: 22 implemented, 1 prototype, 2 planned and 0 validated. By progress: 22 done, 1 partial, 0 pending and 2 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -30,9 +30,9 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | WATC-009 | Every sentence of the screen has a text in each of the eight languages. | implemented | done | host-test | `src/lang::every_sentence_has_a_text_in_each_of_the_eight_languages` | - |
 | WATC-010 | Every tuned value is in a settings file, with the safe value as the default. | implemented | done | host-test | `src/config::the_file_of_the_default_settings_is_the_default` | - |
 | WATC-011 | The command line ends with 0, 1 or 2 by the convention of the suite. | implemented | done | simulator | `src/cli::a_wrong_use_ends_with_2` | - |
-| WATC-012 | Only the simulator of the server can be used in this version. | implemented | done | host-test | `src/config::a_real_server_is_not_available_in_this_version` | - |
+| WATC-012 | The simulator is the default; a server is used only when the settings say so, and only over HTTPS. | implemented | done | host-test | `src/config::the_server_is_used_only_when_asked_and_only_over_https` | - |
 | WATC-013 | The app runs on a watch. | planned | blocked | none | `planned:hardware::the_app_runs_on_a_watch` | No Wear OS or watchOS code exists and the platform is not chosen; it needs a watch and a person who looks at it. |
-| WATC-014 | The watch talks to a real server with its own login. | planned | blocked | none | `planned:server::the_watch_talks_to_a_real_server` | Needs a way to keep a login on a watch that nobody has decided, and a server that is tested with it. |
+| WATC-014 | The watch talks to a real server with its own login. | prototype | partial | host-test | `server::the_watch_talks_to_a_real_server` | Only against a server made by the tests; never against EH3D-SERVER, on a watch or on its network. |
 | WATC-015 | A held job stops at the end of its hole or path on a real machine. | planned | blocked | none | `planned:machine::a_held_job_stops_at_the_end_of_the_hole` | Needs a real machine; the hold was only played against the simulator. |
 | WATC-016 | "Pause all" is off by default and nothing is sent while it is off. | implemented | done | simulator | `src/watch::the_stop_is_off_by_default_and_nothing_is_sent` | - |
 | WATC-017 | "Pause all" always needs a confirmation, and no setting removes it. | implemented | done | simulator | `src/watch::the_stop_always_needs_a_confirmation` | - |
@@ -40,3 +40,7 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | WATC-019 | A "pause all" that fails says that it may not have arrived. | implemented | done | simulator | `src/watch::a_failed_pause_of_everything_says_that_it_may_not_have_arrived` | - |
 | WATC-020 | "Pause all" asks only for pauses, never a stop, an emergency stop or a cancel. | implemented | done | simulator | `src/watch::no_scenario_ever_asks_for_a_stop_or_a_cancel` | - |
 | WATC-021 | A list of machines that cannot be read is told and does not hold the others back. | implemented | done | simulator | `src/watch::a_list_that_cannot_be_read_does_not_hold_the_others_back_and_is_told` | - |
+| WATC-022 | Nothing is sent to a server whose certificate is not the pinned one. | implemented | done | host-test | `server::a_certificate_that_is_not_pinned_gets_nothing` | - |
+| WATC-023 | The watch logs in as a registered station of the application `watch`; a key of another application is refused. | implemented | done | host-test | `server::a_wrong_password_and_a_station_of_another_application_are_refused` | - |
+| WATC-024 | A server that cannot be connected to can be looked for on the network, and is used only if it proves the pinned certificate. | implemented | done | host-test | `server::a_server_that_moved_is_found_and_has_to_prove_the_pinned_certificate` | - |
+| WATC-025 | A dropped link is tried again and a session the server forgot is dropped. | implemented | done | host-test | `server::a_link_that_drops_is_tried_again_and_a_session_the_server_forgot_is_dropped` | - |

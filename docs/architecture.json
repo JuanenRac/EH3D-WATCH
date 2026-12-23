@@ -1,8 +1,8 @@
 {
   "repo": "EH3D-WATCH",
   "ecosystem": "eh3d",
-  "tagline": "State, soft hold and pause all, against a simulator only.",
-  "description": "A person uses the command line of EH3D-WATCH, which reads the settings and asks the watch logic for one line per machine, for a soft hold of a job or for a pause of the job of every machine. In this version the answers come only from a built-in simulator of the server; no real server, watch or machine is involved.",
+  "tagline": "State, soft hold and pause all: simulator or server.",
+  "description": "A person uses the command line of EH3D-WATCH, which reads the settings and asks the watch logic for one line per machine, for a soft hold of a job or for a pause of the job of every machine. The answers come from a built-in simulator of the server or, when the settings say so, from EH3D-SERVER over HTTPS; no real server, watch or machine has been tried.",
   "columns": [
     "WHO USES IT",
     "THIS REPOSITORY",
@@ -83,8 +83,11 @@
       "level": "config",
       "title": "EH3D-SERVER",
       "lines": [
-        "its interface is followed,",
-        "never contacted"
+        "HTTPS, pinned; only",
+        "tried on a test server"
+      ],
+      "code": [
+        "src/server.rs"
       ]
     }
   ],
@@ -110,11 +113,16 @@
       "to": "sim",
       "label": "asks",
       "level": "tested"
+    },
+    {
+      "from": "logic",
+      "to": "server",
+      "level": "config"
     }
   ],
   "legend": {
     "tested": "covered by tests on a computer",
-    "config": "not connected in this version",
+    "config": "chosen by the settings",
     "external": "outside this repository"
   },
   "footer": "Never run on a watch, against a real server or on a machine."

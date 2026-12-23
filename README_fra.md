@@ -12,19 +12,19 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center"><a href="README.md">🇺🇸 English</a> | <a href="README_spa.md">🇪🇸 Español</a> | 🇫🇷 <b>Français</b> | <a href="README_ita.md">🇮🇹 Italiano</a> | <a href="README_deu.md">🇩🇪 Deutsch</a> | <a href="README_zho.md">🇨🇳 中文</a> | <a href="README_jpn.md">🇯🇵 日本語</a> | <a href="README_por.md">🇵🇹 Português</a></p>
 
-### L'application de montre des programmes EH3D : une application minimale qui ne tourne que contre un simulateur
+### L'application de montre des programmes EH3D : une application minimale qui parle à EH3D-SERVER ou à son simulateur
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-71-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-80-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturité : échafaudage">
 </p>
 
 ---
 
-**Contrôle d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-watch`) avec 71 tests qui s'exécutent sur un ordinateur : il montre l'état des machines et peut demander une suspension douce d'un travail, mais seulement contre un simulateur du serveur. Il n'a jamais tourné sur une montre, contre un vrai serveur ni sur une machine, et il n'existe pas encore d'application pour montre. Il peut aussi demander au serveur de mettre en pause le travail de toutes les machines (« tout mettre en pause »), là encore seulement contre le simulateur.
+**Contrôle d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-watch`) avec 80 tests qui s'exécutent sur un ordinateur : il montre l'état des machines, peut demander une suspension douce d'un travail et peut demander au serveur de mettre en pause le travail de toutes les machines (« tout mettre en pause »). Par défaut il tourne contre un simulateur ; il peut aussi parler à EH3D-SERVER en HTTPS, ce qui n'a été essayé que contre un serveur créé par les tests. Il n'a jamais tourné sur une montre, contre un vrai EH3D-SERVER ni sur une machine, et il n'existe pas encore d'application pour montre.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.2` |
 | Maturité | Échafaudage |
-| Tests | 71 |
+| Tests | 80 |
 | Technologies | Rust |
 | Sur matériel réel | Non : seulement contre un simulateur |
 
@@ -48,20 +48,20 @@ GPL-3.0-or-later - see LICENSE
 
 | Domaine | État | Ce que cela signifie ici |
 |---|---|---|
-| Logiciel | 🟡 | Bibliothèque et ligne de commande contre un simulateur ; pas d'application pour montre. |
-| Tests | 🟡 | 71 tests réussissent (`cargo test`) contre le simulateur, avec des réponses abîmées et chaque refus du serveur. |
-| Utilisation réelle | 🔴 | Jamais exécuté sur une montre, contre un vrai serveur ni sur une machine. |
+| Logiciel | 🟡 | Bibliothèque et ligne de commande avec simulateur et liaison HTTPS avec le serveur ; pas d'application pour montre. |
+| Tests | 🟡 | 80 tests réussissent (`cargo test`) contre le simulateur et un serveur de test avec son propre certificat, avec des réponses abîmées et chaque refus du serveur. |
+| Utilisation réelle | 🔴 | Jamais exécuté sur une montre, contre un vrai EH3D-SERVER ni sur une machine. |
 | Documentation | 🟡 | README en huit langues, périmètre, exigences, état, politique de sécurité et journal des modifications. |
 
 ## 🎯 Présentation
 
-Un programme volontairement petit. Seul le simulateur du serveur est utilisé :
+Un programme volontairement petit. Par défaut, seul le simulateur du serveur est utilisé :
 
 * Montre l'état des machines de l'atelier, une courte ligne chacune, tel que la flotte d'EH3D-SERVER le rapporte (`eh3d-watch status`).
 * Demande au serveur de suspendre le travail d'une machine (`eh3d-watch hold MACHINE --yes`). C'est désactivé par défaut (`soft_hold_enabled = 0` dans les réglages), cela demande une confirmation et n'envoie jamais un arrêt ni un arrêt d'urgence.
 * « Tout mettre en pause » : demande au serveur de mettre en pause le travail de toutes les machines (`eh3d-watch stop-all --yes`). C'est désactivé par défaut (`software_stop_enabled = 0`), demande toujours `--yes`, n'annule jamais un travail et ne demande jamais d'arrêt, n'envoie rien à une machine qui ne peut pas être mise en pause et montre comment chaque machine a fini, les non confirmées d'abord. **Ce n'est pas un arrêt d'urgence et cela ne remplace pas le bouton d'arrêt physique.**
 
-Il ne se connecte ni à un vrai serveur ni à une vraie machine. Chaque phrase existe en huit langues et chaque valeur réglée est dans `watch.default.cfg`.
+Par défaut, rien n'est connecté. Avec `transport = server`, la montre parle directement à EH3D-SERVER par le réseau (voir Démarrage rapide). Chaque phrase existe en huit langues et chaque valeur réglée est dans `watch.default.cfg`.
 
 ## 🧩 Rôle dans EH3D
 
@@ -73,7 +73,7 @@ EH3D-WATCH doit être l'écran au poignet de l'atelier EH3D, un compagnon bien p
   <img src="images/architecture.svg" alt="Architecture d'EH3D-WATCH : qui l'utilise, ce qu'il contient et d'où viennent les réponses" width="100%">
 </p>
 
-La ligne de commande interroge la logique de la montre, à laquelle seul le simulateur intégré répond dans cette version. L'interface d'EH3D-SERVER est suivie d'après sa documentation et n'a pas été comparée à un serveur en fonctionnement. L'image est dessinée à partir de `docs/architecture.json` et vérifiée par rapport au code.
+La ligne de commande interroge la logique de la montre, à laquelle répond le simulateur intégré ou, si les réglages le disent, EH3D-SERVER en HTTPS. L'interface du serveur est suivie d'après son code et sa documentation et n'a pas été essayée contre un EH3D-SERVER en fonctionnement. L'image est dessinée à partir de `docs/architecture.json` et vérifiée par rapport au code.
 
 ## 🚀 Démarrage rapide
 
@@ -86,9 +86,25 @@ cargo run -- hold bench-router --yes
 cargo run -- stop-all --yes
 ```
 
+**Avec le serveur.** Un administrateur enregistre la montre comme station de l'application `watch`. Le fichier de réglages (lisible par vous seul) contient l'adresse, l'empreinte du certificat et la clé de la station. `login` lit le mot de passe sur la première ligne de l'entrée standard (il s'affiche pendant la saisie) et ne conserve que la session, qui dure au plus le temps permis par le serveur. Avec `server_mdns = on`, un serveur impossible à joindre est recherché sur le réseau local et n'est utilisé que s'il présente le certificat épinglé.
+
+```ini
+[server]
+transport = server
+server_address = https://cm5.local
+server_tls_pin = <SHA-256>
+server_station_key = <eh3dst_...>
+```
+
+```bash
+cargo run -- login NAME --config watch.cfg
+cargo run -- status --config watch.cfg
+cargo run -- logout --config watch.cfg
+```
+
 ## 🧪 Tests
 
-`cargo test` exécute 71 tests sur un ordinateur, contre le simulateur. La CI contrôle le format, lance clippy avec les avertissements comme erreurs et les tests sous Linux et Windows, ainsi que les contrôles du dépôt et de ses images.
+`cargo test` exécute 80 tests sur un ordinateur, contre le simulateur et un serveur de test. La CI contrôle le format, lance clippy avec les avertissements comme erreurs et les tests sous Linux et Windows, ainsi que les contrôles du dépôt et de ses images.
 
 ```bash
 cargo test
@@ -113,7 +129,7 @@ EH3D-WATCH/
 ├── src/
 │   ├── cli.rs main.rs                           la ligne de commande
 │   ├── watch.rs fleet.rs stop.rs                écran, suspension douce, tout mettre en pause et flotte
-│   ├── sim.rs transport.rs                      simulateur du serveur et la façon de l'interroger
+│   ├── sim.rs server.rs transport.rs            simulateur, liaison avec le serveur et façon de l'interroger
 │   ├── config.rs lang.rs error.rs               réglages, huit langues et codes d'erreur
 │   └── lib.rs                                   la racine de la bibliothèque
 ├── docs/                                        périmètre, exigences, état, idées et données des images
@@ -135,11 +151,11 @@ EH3D-WATCH/
 
 **Limites connues aujourd'hui**
 
-* Seulement un simulateur du serveur : aucune application de montre, aucun vrai serveur ni aucune machine n'a été essayé.
+* Pas d'application de montre ; la liaison avec le serveur n'a été essayée que contre un serveur de test, jamais contre un vrai EH3D-SERVER ni une machine. Le certificat épinglé doit rester le même : un proxy qui le renouvelle souvent coupe la liaison jusqu'à ce que la nouvelle empreinte soit écrite.
 
 **Ensuite**
 
-* Choisir la plateforme de montre et décider comment conserver une connexion, avant que quoi que ce soit se connecte à un vrai serveur (voir [Pas encore](docs/NOT_YET.md)).
+* Choisir la plateforme de montre, puis essayer la liaison avec un vrai serveur (voir [Pas encore](docs/NOT_YET.md)).
 
 ## 🌍 Langues
 

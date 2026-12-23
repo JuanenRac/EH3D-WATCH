@@ -58,18 +58,18 @@
           "tree_name": "watch.rs fleet.rs stop.rs"
         },
         {
-          "name": "sim.rs  transport.rs",
+          "name": "sim.rs  server.rs  transport.rs",
           "desc": {
-            "en": "simulator of the server and how it is asked",
-            "es": "simulador del servidor y cómo se le pregunta",
-            "de": "Simulator des Servers und wie er gefragt wird",
-            "fr": "simulateur du serveur et la façon de l'interroger",
-            "it": "simulatore del server e come viene interrogato",
-            "ja": "サーバーのシミュレーターと問い合わせ方法",
-            "zh": "服务器模拟器及其查询方式",
-            "pt": "simulador do servidor e como é consultado"
+            "en": "simulator, link to the server and how it is asked",
+            "es": "simulador, enlace con el servidor y cómo se le pregunta",
+            "de": "Simulator, Verbindung zum Server und wie er gefragt wird",
+            "fr": "simulateur, liaison avec le serveur et façon de l'interroger",
+            "it": "simulatore, collegamento al server e come viene interrogato",
+            "ja": "シミュレーター、サーバーへの接続、問い合わせ方法",
+            "zh": "模拟器、到服务器的连接及其查询方式",
+            "pt": "simulador, ligação ao servidor e como é consultado"
           },
-          "tree_name": "sim.rs transport.rs"
+          "tree_name": "sim.rs server.rs transport.rs"
         },
         {
           "name": "config.rs  lang.rs  error.rs",

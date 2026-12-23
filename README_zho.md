@@ -12,19 +12,19 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center"><a href="README.md">🇺🇸 English</a> | <a href="README_spa.md">🇪🇸 Español</a> | <a href="README_fra.md">🇫🇷 Français</a> | <a href="README_ita.md">🇮🇹 Italiano</a> | <a href="README_deu.md">🇩🇪 Deutsch</a> | 🇨🇳 <b>中文</b> | <a href="README_jpn.md">🇯🇵 日本語</a> | <a href="README_por.md">🇵🇹 Português</a></p>
 
-### EH3D 程序的手表应用：只针对模拟器运行的最小应用
+### EH3D 程序的手表应用：与 EH3D-SERVER 或其模拟器通信的最小应用
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-71-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-80-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="成熟度：脚手架">
 </p>
 
 ---
 
-**诚实检查 - 目前实际能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-watch`），有 71 个在计算机上运行的测试：它显示机器的状态，并可以请求对任务进行软暂停，但只针对服务器的模拟器。它从未在手表上、真实服务器上或机器上运行过，目前还没有手表应用。它还可以请求服务器暂停所有机器的任务（“全部暂停”），同样只针对模拟器。
+**诚实检查 - 目前实际能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-watch`），有 80 个在计算机上运行的测试：它显示机器的状态，可以请求对任务进行软暂停，也可以请求服务器暂停所有机器的任务（“全部暂停”）。默认针对模拟器运行；它也可以通过 HTTPS 与 EH3D-SERVER 通信，但只针对测试创建的服务器试过。它从未在手表上、真实的 EH3D-SERVER 上或机器上运行过，目前还没有手表应用。
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.0.2` |
 | 成熟度 | 脚手架 |
-| 测试 | 71 |
+| 测试 | 80 |
 | 技术栈 | Rust |
 | 真实硬件 | 否：仅针对模拟器 |
 
@@ -48,20 +48,20 @@ GPL-3.0-or-later - see LICENSE
 
 | 领域 | 状态 | 在本仓库中的含义 |
 |---|---|---|
-| 软件 | 🟡 | 针对模拟器的库和命令行；没有手表应用。 |
-| 测试 | 🟡 | 71 个测试通过（`cargo test`），针对模拟器，包含损坏的响应和服务器的每种拒绝。 |
-| 实际使用 | 🔴 | 从未在手表上、真实服务器上或机器上运行过。 |
+| 软件 | 🟡 | 带模拟器和到服务器的 HTTPS 连接的库与命令行；没有手表应用。 |
+| 测试 | 🟡 | 80 个测试通过（`cargo test`），针对模拟器和使用自有证书的测试服务器，包含损坏的响应和服务器的每种拒绝。 |
+| 实际使用 | 🔴 | 从未在手表上、真实的 EH3D-SERVER 上或机器上运行过。 |
 | 文档 | 🟡 | 八种语言的 README、范围、需求、状态、安全策略和变更日志。 |
 
 ## 🎯 概述
 
-这是一个刻意做得很小的程序。只使用服务器的模拟器：
+这是一个刻意做得很小的程序。默认使用服务器的模拟器：
 
 * 显示车间机器的状态，每台一行简短文字，来自 EH3D-SERVER 的机群报告（`eh3d-watch status`）。
 * 请求服务器暂停某台机器的任务（`eh3d-watch hold 机器 --yes`）。默认关闭（设置中 `soft_hold_enabled = 0`），需要确认，并且从不发送停止或紧急停止。
 * “全部暂停”：请求服务器暂停所有机器的任务（`eh3d-watch stop-all --yes`）。默认关闭（`software_stop_enabled = 0`），总是要求 `--yes`，从不取消任务或请求停止，对无法暂停的机器不发送任何指令，并显示每台机器的结果，未确认的排在最前。**这不是紧急停止，也不能代替实体停止按钮。**
 
-它不连接真实服务器或真实机器。每句话都有八种语言，所有可调的值都在 `watch.default.cfg` 中。
+默认不连接任何东西。设置 `transport = server` 后，手表通过网络直接与 EH3D-SERVER 通信（见快速开始）。每句话都有八种语言，所有可调的值都在 `watch.default.cfg` 中。
 
 ## 🧩 在 EH3D 中的角色
 
@@ -73,7 +73,7 @@ EH3D-WATCH 打算作为 EH3D 车间的腕上屏幕，是手机应用的一个小
   <img src="images/architecture.svg" alt="EH3D-WATCH 架构：谁使用它、它包含什么以及响应从哪里来" width="100%">
 </p>
 
-命令行向手表逻辑发出请求，本版本中只有内置模拟器作出响应。EH3D-SERVER 的接口依据其文档实现，尚未与运行中的服务器对比过。图片由 `docs/architecture.json` 绘制，并与代码核对。
+命令行向手表逻辑发出请求，由内置模拟器作出响应；若设置要求，则由 EH3D-SERVER 通过 HTTPS 响应。服务器接口依据其代码和文档实现，尚未与运行中的 EH3D-SERVER 试过。图片由 `docs/architecture.json` 绘制，并与代码核对。
 
 ## 🚀 快速开始
 
@@ -86,9 +86,25 @@ cargo run -- hold bench-router --yes
 cargo run -- stop-all --yes
 ```
 
+**使用服务器。** 管理员把手表注册为应用 `watch` 的一个工位。设置文件（应只有你能读取）包含地址、证书指纹和工位密钥。`login` 从标准输入的第一行读取密码（输入时可见），只保存会话；会话最长有效期由服务器决定。设置 `server_mdns = on` 后，无法连接的服务器会在本地网络中查找，只有出示固定证书时才使用。
+
+```ini
+[server]
+transport = server
+server_address = https://cm5.local
+server_tls_pin = <SHA-256>
+server_station_key = <eh3dst_...>
+```
+
+```bash
+cargo run -- login NAME --config watch.cfg
+cargo run -- status --config watch.cfg
+cargo run -- logout --config watch.cfg
+```
+
 ## 🧪 测试
 
-`cargo test` 在计算机上针对模拟器运行 71 个测试。CI 会检查格式、以警告即错误运行 clippy、在 Linux 和 Windows 上运行测试，并检查仓库及其图片。
+`cargo test` 在计算机上针对模拟器和测试服务器运行 80 个测试。CI 会检查格式、以警告即错误运行 clippy、在 Linux 和 Windows 上运行测试，并检查仓库及其图片。
 
 ```bash
 cargo test
@@ -113,7 +129,7 @@ EH3D-WATCH/
 ├── src/
 │   ├── cli.rs main.rs                           命令行
 │   ├── watch.rs fleet.rs stop.rs                屏幕、软暂停、全部暂停和机群读取
-│   ├── sim.rs transport.rs                      服务器模拟器及其查询方式
+│   ├── sim.rs server.rs transport.rs            模拟器、到服务器的连接及其查询方式
 │   ├── config.rs lang.rs error.rs               设置、八种语言和错误代码
 │   └── lib.rs                                   库的根模块
 ├── docs/                                        范围、需求、状态、想法和图片数据
@@ -135,11 +151,11 @@ EH3D-WATCH/
 
 **当前已知限制**
 
-* 只有服务器模拟器：没有试用过任何手表应用、真实服务器或机器。
+* 没有手表应用；到服务器的连接只针对测试服务器试过，从未针对真实的 EH3D-SERVER 或机器。固定的证书必须保持不变：经常更换证书的代理会使连接中断，直到写入新指纹。
 
 **下一步**
 
-* 在连接任何真实服务器之前，先选定手表平台并决定如何保存登录信息（见[尚未实现](docs/NOT_YET.md)）。
+* 选定手表平台，然后针对真实服务器试用连接（见[尚未实现](docs/NOT_YET.md)）。
 
 ## 🌍 语言
 

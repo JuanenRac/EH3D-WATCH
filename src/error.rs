@@ -24,8 +24,8 @@ pub enum WatchError {
         /// The `error` code of the answer, or `unknown`.
         code: String,
     },
-    /// Only the simulator can be used (`EH3D-WATCH-005`).
-    OnlySimulator(String),
+    /// There is no session on the server: the person has to log in (`EH3D-WATCH-006`). The code 005 is retired.
+    NotLoggedIn,
     /// The soft hold is switched off in the settings (`EH3D-WATCH-010`).
     HoldDisabled,
     /// The soft hold needs the person to confirm it (`EH3D-WATCH-011`).
@@ -48,7 +48,7 @@ impl WatchError {
             WatchError::Input(_) => "EH3D-WATCH-002",
             WatchError::Link(_) => "EH3D-WATCH-003",
             WatchError::Server { .. } => "EH3D-WATCH-004",
-            WatchError::OnlySimulator(_) => "EH3D-WATCH-005",
+            WatchError::NotLoggedIn => "EH3D-WATCH-006",
             WatchError::HoldDisabled => "EH3D-WATCH-010",
             WatchError::NotConfirmed => "EH3D-WATCH-011",
             WatchError::UnknownMachine(_) => "EH3D-WATCH-012",
@@ -61,7 +61,7 @@ impl WatchError {
     /// The exit code of the command line: 2 for a wrong use or an input that cannot be used, 1 for anything else that failed.
     pub fn exit_code(&self) -> i32 {
         match self {
-            WatchError::Usage(_) | WatchError::Config(_) | WatchError::OnlySimulator(_) => 2,
+            WatchError::Usage(_) | WatchError::Config(_) => 2,
             _ => 1,
         }
     }
@@ -78,10 +78,7 @@ impl fmt::Display for WatchError {
             WatchError::Server { status, code } => {
                 write!(f, "the server answered {status} ({code})")
             }
-            WatchError::OnlySimulator(what) => write!(
-                f,
-                "{what}: only the simulator of the server can be used in this version"
-            ),
+            WatchError::NotLoggedIn => write!(f, "no session on the server; run: login NAME"),
             WatchError::HoldDisabled => write!(
                 f,
                 "the soft hold is off; set soft_hold_enabled = 1 in the settings to allow it"
@@ -117,7 +114,7 @@ mod tests {
                 status: 409,
                 code: "x".into(),
             },
-            WatchError::OnlySimulator("a".into()),
+            WatchError::NotLoggedIn,
             WatchError::HoldDisabled,
             WatchError::NotConfirmed,
             WatchError::UnknownMachine("a".into()),
@@ -138,7 +135,7 @@ mod tests {
     fn a_wrong_use_ends_with_2_and_a_failure_with_1() {
         assert_eq!(WatchError::Usage("x".into()).exit_code(), 2);
         assert_eq!(WatchError::Config("x".into()).exit_code(), 2);
-        assert_eq!(WatchError::OnlySimulator("x".into()).exit_code(), 2);
+        assert_eq!(WatchError::NotLoggedIn.exit_code(), 1);
         assert_eq!(WatchError::HoldDisabled.exit_code(), 1);
         assert_eq!(WatchError::NotConfirmed.exit_code(), 1);
         assert_eq!(WatchError::Link("x".into()).exit_code(), 1);

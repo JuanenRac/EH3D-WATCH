@@ -19,6 +19,9 @@
   "hardware_bound": false,
   "family": "PHOENIX",
   "parent": null,
+  "depends_on": [
+    "EH3D-COMMON"
+  ],
   "build": "cargo build --release; cargo test",
-  "notes": "Scaffolding: a minimal Rust library and command line that show the state of the machines and ask for a soft hold of a job or a pause of the job of every machine. It has only run against a simulator of the server; no real server, watch or machine."
+  "notes": "Scaffolding: a minimal Rust library and command line that show the state of the machines and ask for a soft hold of a job or a pause of the job of every machine. It can talk to the server over HTTPS as a registered station; this was tried against a server of the tests only, never against a real server, watch or machine."
 }

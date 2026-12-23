@@ -4,23 +4,28 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The command line: the screen of the watch as text, against the simulator of the server. Exit codes: 0 done, 1 a failure of the work (no link, a refusal, a hold that is off or
+//! The command line: the screen of the watch as text, against EH3D-SERVER or its simulator. Exit codes: 0 done, 1 a failure of the work (no link, a refusal, a hold that is off or
 //! not confirmed), 2 a wrong use or a setting that cannot be used.
 
 use crate::config::{Config, DEFAULT_TEXT};
 use crate::error::WatchError;
 use crate::lang::Lang;
+use crate::server::{self, Server};
 use crate::sim::{Scenario, Simulator};
+use crate::transport::Transport;
 use crate::watch::Watch;
-use std::io::Write;
+use std::io::{BufRead, Read, Write};
 use std::path::PathBuf;
 
 /// The help text.
-pub const USAGE: &str = "eh3d-watch: the state of the machines, a soft hold of a job and a pause of every job, against a simulator of the server only
+pub const USAGE: &str = "eh3d-watch: the state of the machines, a soft hold of a job and a pause of every job
 
   eh3d-watch status [--scenario NAME] [--lang CODE] [--config FILE]
   eh3d-watch hold MACHINE [--yes] [--scenario NAME] [--lang CODE] [--config FILE]
   eh3d-watch stop-all [--yes] [--scenario NAME] [--lang CODE] [--config FILE]
+  eh3d-watch login NAME [--lang CODE] --config FILE
+  eh3d-watch logout [--lang CODE] --config FILE
+  eh3d-watch discover --config FILE
   eh3d-watch scenarios
   eh3d-watch settings
 
@@ -29,7 +34,9 @@ status shows a line for each machine. hold asks the server to hold (pause) the j
 stop-all is \"pause all\": it asks the server to pause the job of every machine; it is off unless the settings switch it on (software_stop_enabled = 1) and always asks for --yes.
 It never cancels a job and never asks for a stop. It is not an emergency stop and never replaces the stop button of the machine. A machine the server cannot pause is sent nothing
 and is shown as such. It ends with 1 unless every machine is paused or has no job.
-Only the simulator of the server exists in this version: nothing connects to a real server or machine.
+Unless the settings say transport = server, everything runs against the simulator of the server and nothing is connected to. With the server: HTTPS only, to a
+certificate pinned by its fingerprint. login registers nothing: an administrator registers the watch as a station of the application watch and puts its key in the
+settings; login reads the password of NAME from the first line of the standard input (it is shown as it is typed) and keeps only the session.
 Languages: en, es, de, fr, it, ja, zh, pt.";
 
 struct Options {
@@ -69,29 +76,76 @@ fn options(args: &[String]) -> Result<Options, WatchError> {
     Ok(o)
 }
 
-fn setup(o: &Options) -> Result<(Watch<Simulator>, Config), WatchError> {
-    let config = match &o.config {
-        Some(path) => Config::load(path)?,
-        None => Config::default(),
-    };
+type AnyWatch = Watch<Box<dyn Transport>>;
+
+fn config_of(o: &Options) -> Result<Config, WatchError> {
+    match &o.config {
+        Some(path) => Config::load(path),
+        None => Ok(Config::default()),
+    }
+}
+
+fn lang_of(o: &Options) -> Result<Lang, WatchError> {
+    match &o.lang {
+        Some(code) => Lang::from_code(code)
+            .ok_or_else(|| WatchError::Usage(format!("{code}: not one of the eight languages"))),
+        None => Ok(Lang::En),
+    }
+}
+
+/// `renew` makes the kept session last again; a pause does not wait for that.
+fn setup(o: &Options, renew: bool) -> Result<AnyWatch, WatchError> {
+    let config = config_of(o)?;
+    let lang = lang_of(o)?;
+    if config.transport == "server" {
+        if o.scenario.is_some() {
+            return Err(WatchError::Usage(
+                "--scenario is of the simulator only".to_string(),
+            ));
+        }
+        let mut server = Server::open(&config)?;
+        if renew {
+            server.renew();
+        }
+        return Ok(Watch::new(Box::new(server), config, lang));
+    }
     let name = o
         .scenario
         .clone()
         .unwrap_or_else(|| config.scenario.clone());
     let scenario = Scenario::from_name(&name)
         .ok_or_else(|| WatchError::Usage(format!("{name}: no such scenario (see scenarios)")))?;
-    let lang = match &o.lang {
-        Some(code) => Lang::from_code(code)
-            .ok_or_else(|| WatchError::Usage(format!("{code}: not one of the eight languages")))?,
-        None => Lang::En,
-    };
-    Ok((
-        Watch::new(Simulator::new(scenario), config.clone(), lang),
-        config,
-    ))
+    Ok(Watch::new(Box::new(Simulator::new(scenario)), config, lang))
 }
 
-fn fail(watch: Option<&Watch<Simulator>>, error: &WatchError, err: &mut dyn Write) -> i32 {
+/// The link of the commands that only make sense with a server.
+fn server_of(o: &Options) -> Result<Server, WatchError> {
+    let config = config_of(o)?;
+    if config.transport != "server" {
+        return Err(WatchError::Usage(
+            "this command needs transport = server in the settings".to_string(),
+        ));
+    }
+    Server::open(&config)
+}
+
+/// The first line of the input, without its end; at most 1024 bytes.
+fn password_of(input: &mut dyn BufRead) -> Result<String, WatchError> {
+    let mut line = String::new();
+    input
+        .take(1024)
+        .read_line(&mut line)
+        .map_err(|_| WatchError::Usage("the password cannot be read".to_string()))?;
+    let password = line.trim_end_matches(['\r', '\n']).to_string();
+    if password.is_empty() {
+        return Err(WatchError::Usage(
+            "no password on the standard input".to_string(),
+        ));
+    }
+    Ok(password)
+}
+
+fn fail(watch: Option<&AnyWatch>, error: &WatchError, err: &mut dyn Write) -> i32 {
     if let Some(w) = watch {
         let _ = writeln!(err, "{}", w.error_text(error));
     }
@@ -99,7 +153,12 @@ fn fail(watch: Option<&Watch<Simulator>>, error: &WatchError, err: &mut dyn Writ
     error.exit_code()
 }
 
-fn run_inner(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> Result<i32, WatchError> {
+fn run_inner(
+    args: &[String],
+    input: &mut dyn BufRead,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Result<i32, WatchError> {
     let Some(command) = args.first() else {
         let _ = writeln!(err, "{USAGE}");
         return Ok(2);
@@ -125,7 +184,7 @@ fn run_inner(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> Resul
             if !o.rest.is_empty() || o.yes {
                 return Err(WatchError::Usage("status takes no argument".to_string()));
             }
-            let (mut watch, _) = setup(&o)?;
+            let mut watch = setup(&o, true)?;
             match watch.refresh() {
                 Ok(fleet) => {
                     for line in watch.screen(&fleet) {
@@ -143,7 +202,7 @@ fn run_inner(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> Resul
                     "hold needs the identifier of one machine".to_string(),
                 ));
             };
-            let (mut watch, _) = setup(&o)?;
+            let mut watch = setup(&o, false)?;
             let fleet = match watch.refresh() {
                 Ok(f) => f,
                 Err(e) => return Ok(fail(Some(&watch), &e, err)),
@@ -161,7 +220,7 @@ fn run_inner(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> Resul
             if !o.rest.is_empty() {
                 return Err(WatchError::Usage("stop-all takes no argument".to_string()));
             }
-            let (mut watch, _) = setup(&o)?;
+            let mut watch = setup(&o, false)?;
             match watch.stop_all(o.yes) {
                 Ok(report) => {
                     for line in watch.stop_screen(&report) {
@@ -178,6 +237,50 @@ fn run_inner(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> Resul
                 }
             }
         }
+        "login" => {
+            let o = options(rest)?;
+            let [name] = o.rest.as_slice() else {
+                return Err(WatchError::Usage("login needs one name".to_string()));
+            };
+            let mut server = server_of(&o)?;
+            let password = password_of(input)?;
+            match server.login(name, &password) {
+                Ok(()) => {
+                    let _ = writeln!(out, "logged in");
+                    Ok(0)
+                }
+                Err(e) => Ok(fail(None, &e, err)),
+            }
+        }
+        "logout" => {
+            let o = options(rest)?;
+            if !o.rest.is_empty() || o.yes {
+                return Err(WatchError::Usage("logout takes no argument".to_string()));
+            }
+            match server_of(&o)?.logout() {
+                Ok(()) => {
+                    let _ = writeln!(out, "logged out");
+                    Ok(0)
+                }
+                Err(e) => {
+                    let _ = writeln!(
+                        err,
+                        "the watch forgot the session; the server could not be told"
+                    );
+                    Ok(fail(None, &e, err))
+                }
+            }
+        }
+        "discover" => {
+            let o = options(rest)?;
+            if !o.rest.is_empty() || o.yes {
+                return Err(WatchError::Usage("discover takes no argument".to_string()));
+            }
+            for found in server::search(&config_of(&o)?)? {
+                let _ = writeln!(out, "{found}");
+            }
+            Ok(0)
+        }
         other => Err(WatchError::Usage(format!(
             "{other}: unknown command (see help)"
         ))),
@@ -186,7 +289,17 @@ fn run_inner(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> Resul
 
 /// Runs the command line and returns the exit code.
 pub fn run(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    match run_inner(args, out, err) {
+    run_with_input(args, &mut std::io::stdin().lock(), out, err)
+}
+
+/// The same as [`run`], with the input a password is read from.
+pub fn run_with_input(
+    args: &[String],
+    input: &mut dyn BufRead,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> i32 {
+    match run_inner(args, input, out, err) {
         Ok(code) => code,
         Err(e) => fail(None, &e, err),
     }
@@ -376,9 +489,11 @@ mod tests {
         assert_eq!(code, 0);
         assert!(out.lines().all(|l| l.chars().count() <= 20), "{out}");
         assert!(out.contains("idle"));
-        let real = settings("real.cfg", "[server]\ntransport = https\n");
+        let real = settings("real.cfg", "[server]\ntransport = server\n");
         let (code, _, err) = go(&["status", "--config", &real]);
         assert_eq!(code, 2);
-        assert!(err.contains("EH3D-WATCH-005"));
+        assert!(err.contains("https://"), "{err}");
+        let (code, _, _) = go(&["login", "ana"]);
+        assert_eq!(code, 2);
     }
 }

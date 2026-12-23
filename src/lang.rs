@@ -75,6 +75,10 @@ impl Lang {
 pub enum Msg {
     /// Says the answers are not from a real server.
     Simulator,
+    /// Says the answers are from a real server.
+    RealServer,
+    /// There is no session on the server.
+    ErrorNoLogin,
     /// No machine in the answer.
     NoMachines,
     /// A machine with nothing running.
@@ -141,8 +145,10 @@ pub enum Msg {
 
 impl Msg {
     /// Every sentence.
-    pub const ALL: [Msg; 32] = [
+    pub const ALL: [Msg; 34] = [
         Msg::Simulator,
+        Msg::RealServer,
+        Msg::ErrorNoLogin,
         Msg::NoMachines,
         Msg::StateIdle,
         Msg::StateBusy,
@@ -188,6 +194,26 @@ impl Msg {
                 "シミュレーター - 実際のサーバーではありません",
                 "模拟器 - 不是真实的服务器",
                 "SIMULADOR - não é um servidor real",
+            ],
+            Msg::RealServer => [
+                "REAL SERVER",
+                "SERVIDOR REAL",
+                "ECHTER SERVER",
+                "SERVEUR RÉEL",
+                "SERVER REALE",
+                "実サーバー",
+                "真实服务器",
+                "SERVIDOR REAL",
+            ],
+            Msg::ErrorNoLogin => [
+                "Not logged in. Log in first.",
+                "Sin sesión. Inicia sesión primero.",
+                "Nicht angemeldet. Bitte zuerst anmelden.",
+                "Pas de session. Connectez-vous d'abord.",
+                "Nessuna sessione. Accedi prima.",
+                "ログインしていません。先にログインしてください。",
+                "尚未登录。请先登录。",
+                "Sem sessão. Inicie sessão primeiro.",
             ],
             Msg::NoMachines => [
                 "No machines",

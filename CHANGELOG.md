@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The watch can talk to EH3D-SERVER directly (tried against a server of the tests only, not on a watch or a real server).** With `transport = server` it connects over HTTPS to a certificate pinned by its fingerprint, with the client of EH3D-COMMON. The watch is a station of the application `watch`: its key goes with the login of the person (`login`, `logout`), only the session is kept, a key registered for another application is refused, a dropped link is tried again and, with `server_mdns = on`, a server that moved is looked for (`discover`) and used only if it proves the pinned certificate. The hold and "pause all" keep their switches and confirmations, and no request starts, resumes or moves anything. The simulator stays the default; the error `EH3D-WATCH-005` is retired and `EH3D-WATCH-006` (no session) is new. Building now needs EH3D-COMMON beside this repository.
+
 ## [0.0.2] - Stop-all from the watch only asks for pauses, never an emergency stop (not tried on a watch)
 
 ### Added

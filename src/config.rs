@@ -8,6 +8,7 @@
 //! changes; a key that is not known, a value out of its range or a line that is not `key = value` is refused with the line, never guessed.
 
 use crate::error::WatchError;
+use eh3d_serverclient::Settings;
 use std::collections::BTreeMap;
 
 /// The text of the file of the default settings, kept equal to `Config::default()` by a test.
@@ -31,8 +32,12 @@ pub struct Config {
     pub confirm_required: bool,
     /// Whether "pause all" (the soft stop of every job) may be asked at all. Off by default; when on it always needs a confirmation.
     pub software_stop_enabled: bool,
-    /// Where the answers come from: only `simulator` exists in this version.
+    /// Where the answers come from: `simulator` (the default) or `server`.
     pub transport: String,
+    /// The link to the server, with the keys every program of the suite uses (`server_address`, `server_station_key`, `server_tls_pin`...).
+    pub server: Settings,
+    /// Where the session is kept; empty is the folder of settings of the user.
+    pub session_file: String,
     /// The scenario of the simulator when none is chosen.
     pub scenario: String,
 }
@@ -47,6 +52,13 @@ impl Default for Config {
             confirm_required: true,
             software_stop_enabled: false,
             transport: "simulator".to_string(),
+            server: Settings {
+                // shorter than the other programs: a person waits with the arm up
+                server_timeout_s: 5,
+                server_retries: 1,
+                ..Settings::default()
+            },
+            session_file: String::new(),
             scenario: "busy".to_string(),
         }
     }
@@ -120,13 +132,31 @@ impl Config {
                     config.software_stop_enabled = flag(line, key, value)?;
                 }
                 "server.transport" => {
-                    if value != "simulator" {
-                        return Err(WatchError::OnlySimulator(format!(
-                            "line {line}: transport = {value}"
-                        )));
+                    if value != "simulator" && value != "server" {
+                        return Err(bad(line, "transport is simulator or server"));
                     }
                     config.transport = value.to_string();
                 }
+                "server.server_address"
+                | "server.server_station_key"
+                | "server.server_tls_pin"
+                | "server.server_timeout_s"
+                | "server.server_retries"
+                | "server.server_mdns" => {
+                    if key == "server_address"
+                        && !value.is_empty()
+                        && !value
+                            .get(..8)
+                            .is_some_and(|s| s.eq_ignore_ascii_case("https://"))
+                    {
+                        return Err(bad(line, "server_address has to be an https:// address"));
+                    }
+                    config
+                        .server
+                        .set(key, value)
+                        .map_err(|e| bad(line, e.to_string()))?;
+                }
+                "server.session_file" => config.session_file = value.to_string(),
                 "server.scenario" => {
                     if value.is_empty()
                         || value.len() > 32
@@ -155,7 +185,23 @@ impl Config {
         }
         let text = std::fs::read_to_string(path)
             .map_err(|e| WatchError::Config(format!("{}: {e}", path.display())))?;
-        Config::parse(&text)
+        let config = Config::parse(&text)?;
+        // the key of the station is a secret: on a system with owners and modes, a file that others can read is refused
+        #[cfg(unix)]
+        if !config.server.server_station_key.is_empty() {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(path)
+                .map_err(|e| WatchError::Config(format!("{}: {e}", path.display())))?
+                .permissions()
+                .mode();
+            if mode & 0o077 != 0 {
+                return Err(WatchError::Config(format!(
+                    "{}: it holds the key of the station and others can read it (chmod 600)",
+                    path.display()
+                )));
+            }
+        }
+        Ok(config)
     }
 }
 
@@ -226,10 +272,26 @@ mod tests {
     }
 
     #[test]
-    fn a_real_server_is_not_available_in_this_version() {
-        let why = Config::parse("[server]\ntransport = https\n").unwrap_err();
-        assert!(matches!(why, WatchError::OnlySimulator(_)), "{why}");
-        assert!(Config::parse("[server]\ntransport = simulator\n").is_ok());
+    fn the_server_is_used_only_when_asked_and_only_over_https() {
+        assert_eq!(Config::default().transport, "simulator");
+        let c = Config::parse(
+            "[server]\ntransport = server\nserver_address = https://cm5.local\nserver_station_key = eh3dst_abc\n",
+        )
+        .unwrap();
+        assert_eq!(c.transport, "server");
+        assert!(!format!("{c:?}").contains("eh3dst_abc"));
+        for text in [
+            "[server]\ntransport = https\n",
+            "[server]\nserver_address = http://cm5.local:18200\n",
+            "[server]\nserver_address = cm5.local\n",
+            "[server]\nserver_tls_pinning = off\n",
+            "[server]\nserver_plain_any_host = on\n",
+            "[server]\nserver_token = abc\n",
+            "[server]\nserver_station_key = abc\n",
+            "[server]\nserver_tls_pin = 12\n",
+        ] {
+            assert!(Config::parse(text).is_err(), "{text}");
+        }
     }
 
     #[test]
