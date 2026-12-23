@@ -19,7 +19,6 @@
   "hardware_bound": false,
   "family": "PHOENIX",
   "parent": null,
-  "depends_on": [],
   "build": "cargo build --release; cargo test",
   "notes": "Scaffolding: a minimal Rust library and command line that show the state of the machines and ask for a soft hold of a job or a software stop of every machine. It has only run against a simulator of the server; no real server, watch or machine."
 }
