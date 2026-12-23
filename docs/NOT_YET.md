@@ -5,7 +5,7 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
 | An application for a watch (Wear OS or watchOS) | The platform is not chosen and there is no watch to look at it on; the logic is here and has no screen | the owner chooses the platform and a watch is at hand |
-| A connection to a real server | A login has to be kept on a device that is easy to lose, and nobody has decided how | the owner decides how a login is kept on a watch |
+| Keeping the session and the key in the safe storage of a watch | There is no watch platform; on a computer they are files of the user | the platform is chosen |
 | Notifications of a job that ends or fails | They need the server to push them and a way to reach the watch | the server has a push channel the watch can use |
 | An emergency stop from the watch | A stop that depends on the network is not an emergency stop; only pauses are offered, and they say so | never planned: the emergency stop of a machine is physical |
 | Stopping or cancelling a job from the watch | A cancel is not soft on every machine (on a laser it is an emergency stop that latches it); the watch only pauses | the owner asks for it |

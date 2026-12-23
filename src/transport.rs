@@ -4,7 +4,7 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The way the watch talks to the server, as a trait: the program only reads lists and asks for pauses, and in this version the only thing behind them is the simulator of the server.
+//! The way the watch talks to the server, as a trait: the program only reads lists and asks for pauses. Behind it is the server ([`crate::server`]) or its simulator ([`crate::sim`]).
 
 use crate::error::WatchError;
 
@@ -19,10 +19,29 @@ pub struct Response {
 
 /// The requests the watch makes. A failure of the link is an `Err`; a refusal of the server is an `Ok` with its status.
 pub trait Transport {
+    /// Whether the answers come from a simulator and not from a server.
+    fn simulated(&self) -> bool {
+        false
+    }
     /// `GET path`, with the login of the watch.
     fn get(&mut self, path: &str) -> Result<Response, WatchError>;
     /// `POST path` with no body, with the login of the watch.
     fn post(&mut self, path: &str) -> Result<Response, WatchError>;
     /// `POST path` with a JSON body, with the login of the watch (the print order of a Bambu printer wants one).
     fn post_json(&mut self, path: &str, body: &str) -> Result<Response, WatchError>;
+}
+
+impl<T: Transport + ?Sized> Transport for Box<T> {
+    fn simulated(&self) -> bool {
+        (**self).simulated()
+    }
+    fn get(&mut self, path: &str) -> Result<Response, WatchError> {
+        (**self).get(path)
+    }
+    fn post(&mut self, path: &str) -> Result<Response, WatchError> {
+        (**self).post(path)
+    }
+    fn post_json(&mut self, path: &str, body: &str) -> Result<Response, WatchError> {
+        (**self).post_json(path, body)
+    }
 }

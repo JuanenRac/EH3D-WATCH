@@ -6,8 +6,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The simulator of the server: the answers of the lists of machines (`GET /api/v1/fleet`, `/api/v1/work/machines`, `/api/v1/printers`, `/api/v1/pnp/nodes`), of a job of the
 //! queue and of the pauses, with the failures a watch meets (no link, no login, a viewer that may not pause, a job that cannot be held, an answer that is not JSON, a pause of
-//! everything that not every machine takes). It has no stop and no cancel to offer. It makes no connection and moves no machine; it is the only thing the watch can talk to in
-//! this version.
+//! everything that not every machine takes). It has no stop and no cancel to offer. It makes no connection and moves no machine; it is what the watch talks to
+//! unless the settings ask for the server.
 
 use crate::error::WatchError;
 use crate::transport::{Response, Transport};
@@ -191,6 +191,10 @@ impl Simulator {
 }
 
 impl Transport for Simulator {
+    fn simulated(&self) -> bool {
+        true
+    }
+
     fn get(&mut self, path: &str) -> Result<Response, WatchError> {
         self.requests.push(("GET".to_string(), path.to_string()));
         if let Some(answer) = self.common() {

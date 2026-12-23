@@ -12,19 +12,19 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center"><a href="README.md">🇺🇸 English</a> | <a href="README_spa.md">🇪🇸 Español</a> | <a href="README_fra.md">🇫🇷 Français</a> | 🇮🇹 <b>Italiano</b> | <a href="README_deu.md">🇩🇪 Deutsch</a> | <a href="README_zho.md">🇨🇳 中文</a> | <a href="README_jpn.md">🇯🇵 日本語</a> | <a href="README_por.md">🇵🇹 Português</a></p>
 
-### L'app per orologio dei programmi EH3D: un'app minima che funziona solo contro un simulatore
+### L'app per orologio dei programmi EH3D: un'app minima che parla con EH3D-SERVER o con il suo simulatore
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-71-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-80-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturità: impalcatura">
 </p>
 
 ---
 
-**Controllo di onestà - cosa funziona oggi:** una libreria Rust e un programma a riga di comando (`eh3d-watch`) con 71 test che girano su un computer: mostra lo stato delle macchine e può chiedere una sospensione morbida di un lavoro, ma solo contro un simulatore del server. Non è mai stato eseguito su un orologio, contro un server reale né su una macchina, e non esiste ancora un'applicazione per orologio. Può anche chiedere al server di mettere in pausa il lavoro di tutte le macchine («metti tutto in pausa»), anche questo solo contro il simulatore.
+**Controllo di onestà - cosa funziona oggi:** una libreria Rust e un programma a riga di comando (`eh3d-watch`) con 80 test che girano su un computer: mostra lo stato delle macchine, può chiedere una sospensione morbida di un lavoro e può chiedere al server di mettere in pausa il lavoro di tutte le macchine («metti tutto in pausa»). Di serie funziona contro un simulatore; può anche parlare con EH3D-SERVER in HTTPS, cosa provata solo contro un server creato dai test. Non è mai stato eseguito su un orologio, contro un EH3D-SERVER reale né su una macchina, e non esiste ancora un'applicazione per orologio.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versione | `0.0.2` |
 | Maturità | Impalcatura |
-| Test | 71 |
+| Test | 80 |
 | Tecnologie | Rust |
 | Su hardware reale | No: solo contro un simulatore |
 
@@ -48,20 +48,20 @@ GPL-3.0-or-later - see LICENSE
 
 | Area | Stato | Cosa significa qui |
 |---|---|---|
-| Software | 🟡 | Libreria e riga di comando contro un simulatore; nessuna applicazione per orologio. |
-| Test | 🟡 | 71 test superati (`cargo test`) contro il simulatore, con risposte danneggiate e ogni rifiuto del server. |
-| Uso reale | 🔴 | Mai eseguito su un orologio, contro un server reale né su una macchina. |
+| Software | 🟡 | Libreria e riga di comando con simulatore e collegamento HTTPS al server; nessuna applicazione per orologio. |
+| Test | 🟡 | 80 test superati (`cargo test`) contro il simulatore e un server di prova con il proprio certificato, con risposte danneggiate e ogni rifiuto del server. |
+| Uso reale | 🔴 | Mai eseguito su un orologio, contro un EH3D-SERVER reale né su una macchina. |
 | Documentazione | 🟡 | README in otto lingue, ambito, requisiti, stato, politica di sicurezza e registro delle modifiche. |
 
 ## 🎯 Panoramica
 
-Un programma volutamente piccolo. Si usa solo il simulatore del server:
+Un programma volutamente piccolo. Di serie si usa il simulatore del server:
 
 * Mostra lo stato delle macchine dell'officina, una breve riga ciascuna, come lo riporta la flotta di EH3D-SERVER (`eh3d-watch status`).
 * Chiede al server di sospendere il lavoro di una macchina (`eh3d-watch hold MACCHINA --yes`). È disattivato di serie (`soft_hold_enabled = 0` nelle impostazioni), chiede una conferma e non invia mai un arresto né un arresto di emergenza.
 * «Metti tutto in pausa»: chiede al server di mettere in pausa il lavoro di tutte le macchine (`eh3d-watch stop-all --yes`). È disattivato di serie (`software_stop_enabled = 0`), chiede sempre `--yes`, non annulla mai un lavoro né chiede un arresto, non invia nulla a una macchina che non si può mettere in pausa e mostra com'è finita ogni macchina, prima quelle non confermate. **Non è un arresto di emergenza e non sostituisce il pulsante di arresto fisico.**
 
-Non si collega né a un server reale né a una macchina reale. Ogni frase è in otto lingue e ogni valore regolabile è in `watch.default.cfg`.
+Di serie non si collega a nulla. Con `transport = server` l'orologio parla direttamente con EH3D-SERVER in rete (vedi Avvio rapido). Ogni frase è in otto lingue e ogni valore regolabile è in `watch.default.cfg`.
 
 ## 🧩 Ruolo in EH3D
 
@@ -73,7 +73,7 @@ EH3D-WATCH vuole essere lo schermo da polso dell'officina EH3D, un compagno molt
   <img src="images/architecture.svg" alt="Architettura di EH3D-WATCH: chi lo usa, cosa contiene e da dove arrivano le risposte" width="100%">
 </p>
 
-La riga di comando interroga la logica dell'orologio, alla quale in questa versione risponde solo il simulatore integrato. L'interfaccia di EH3D-SERVER è seguita secondo la sua documentazione e non è stata confrontata con un server in funzione. L'immagine è disegnata da `docs/architecture.json` e verificata sul codice.
+La riga di comando interroga la logica dell'orologio, alla quale risponde il simulatore integrato o, se le impostazioni lo dicono, EH3D-SERVER in HTTPS. L'interfaccia del server è seguita secondo il suo codice e la sua documentazione e non è stata provata contro un EH3D-SERVER in funzione. L'immagine è disegnata da `docs/architecture.json` e verificata sul codice.
 
 ## 🚀 Avvio rapido
 
@@ -86,9 +86,25 @@ cargo run -- hold bench-router --yes
 cargo run -- stop-all --yes
 ```
 
+**Con il server.** Un amministratore registra l'orologio come stazione dell'applicazione `watch`. Il file delle impostazioni (leggibile solo da te) contiene l'indirizzo, l'impronta del certificato e la chiave della stazione. `login` legge la password dalla prima riga dell'input standard (si vede mentre la si digita) e conserva solo la sessione, che dura al massimo il tempo consentito dal server. Con `server_mdns = on` un server a cui non ci si può collegare viene cercato nella rete locale e usato solo se mostra il certificato fissato.
+
+```ini
+[server]
+transport = server
+server_address = https://cm5.local
+server_tls_pin = <SHA-256>
+server_station_key = <eh3dst_...>
+```
+
+```bash
+cargo run -- login NAME --config watch.cfg
+cargo run -- status --config watch.cfg
+cargo run -- logout --config watch.cfg
+```
+
 ## 🧪 Test
 
-`cargo test` esegue 71 test su un computer, contro il simulatore. La CI controlla il formato, esegue clippy con gli avvisi come errori e i test su Linux e Windows, oltre ai controlli del repository e delle sue immagini.
+`cargo test` esegue 80 test su un computer, contro il simulatore e un server di prova. La CI controlla il formato, esegue clippy con gli avvisi come errori e i test su Linux e Windows, oltre ai controlli del repository e delle sue immagini.
 
 ```bash
 cargo test
@@ -113,7 +129,7 @@ EH3D-WATCH/
 ├── src/
 │   ├── cli.rs main.rs                           la riga di comando
 │   ├── watch.rs fleet.rs stop.rs                schermo, sospensione morbida, pausa di tutto e flotta
-│   ├── sim.rs transport.rs                      simulatore del server e come viene interrogato
+│   ├── sim.rs server.rs transport.rs            simulatore, collegamento al server e come viene interrogato
 │   ├── config.rs lang.rs error.rs               impostazioni, otto lingue e codici di errore
 │   └── lib.rs                                   la radice della libreria
 ├── docs/                                        ambito, requisiti, stato, idee e dati delle immagini
@@ -135,11 +151,11 @@ EH3D-WATCH/
 
 **Limiti noti oggi**
 
-* Solo un simulatore del server: non è stata provata nessuna applicazione per orologio, nessun server reale né macchina.
+* Nessuna applicazione per orologio; il collegamento al server è stato provato solo contro un server di prova, mai contro un EH3D-SERVER reale o una macchina. Il certificato fissato deve restare lo stesso: un proxy che lo rinnova spesso interrompe il collegamento finché non si scrive la nuova impronta.
 
 **Prossimi passi**
 
-* Scegliere la piattaforma dell'orologio e decidere come conservare l'accesso, prima che qualcosa si colleghi a un server reale (vedi [Non ancora](docs/NOT_YET.md)).
+* Scegliere la piattaforma dell'orologio e poi provare il collegamento con un server reale (vedi [Non ancora](docs/NOT_YET.md)).
 
 ## 🌍 Lingue
 
