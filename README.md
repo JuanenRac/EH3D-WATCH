@@ -17,18 +17,18 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-65-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-71-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.1-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturity: scaffolding">
 </p>
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line (`eh3d-watch`) with 65 tests that run on a computer: it shows the state of the machines and can ask for a soft hold of a job, but only against a simulator of the server. It has never run on a watch, against a real server or on a machine, and there is no application for a watch yet. It can also ask the server to stop every machine by software, again only against the simulator.
+**Honesty check - what actually runs today:** a Rust library and a command line (`eh3d-watch`) with 71 tests that run on a computer: it shows the state of the machines and can ask for a soft hold of a job, but only against a simulator of the server. It has never run on a watch, against a real server or on a machine, and there is no application for a watch yet. It can also ask the server to pause the job of every machine ("pause all"), again only against the simulator.
 
 ---
 
-> **Safety and security status:** it is not a safety system and does not replace the emergency stop of the machine. A hold sent from a watch depends on the network and on the server, may arrive late, and is only a request to pause a job: the machine may keep moving until the end of the hole or path. The hold is off by default and asks for a confirmation. The stop of every machine is a stop by software, not an emergency stop button: it can fail or arrive late, so use the button of the machine. It is off by default and always asks for a confirmation.
+> **Safety and security status:** it is not a safety system and does not replace the emergency stop of the machine. A hold sent from a watch depends on the network and on the server, may arrive late, and is only a request to pause a job: the machine may keep moving until the end of the hole or path. The hold is off by default and asks for a confirmation. "Pause all" only pauses jobs: it is not an emergency stop and does not replace the physical stop button. A paused machine may keep its spindle turning or its heaters on, some machines cannot be paused, and the order can fail or arrive late. It is off by default and always asks for a confirmation.
 
 ## 📋 At a glance
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.1` |
 | Maturity | Scaffolding |
-| Tests | 65 |
+| Tests | 71 |
 | Stack | Rust |
 | On real hardware | No: only against a simulator |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Area | State | What it means here |
 |---|---|---|
 | Software | 🟡 | Library and command line against a simulator; no application for a watch. |
-| Tests | 🟡 | 65 tests pass (`cargo test`) against the simulator, with damaged answers and every refusal of the server. |
+| Tests | 🟡 | 71 tests pass (`cargo test`) against the simulator, with damaged answers and every refusal of the server. |
 | Real use | 🔴 | Never run on a watch, against a real server or on a machine. |
 | Documentation | 🟡 | README in eight languages, scope, requirements, status, security policy and changelog. |
 
@@ -59,7 +59,7 @@ A deliberately small program. Only the simulator of the server is used:
 
 * Shows the state of the machines of the workshop, one short line each, as the fleet of EH3D-SERVER reports it (`eh3d-watch status`).
 * Asks the server to hold (pause) the job of a machine (`eh3d-watch hold MACHINE --yes`). It is off by default (`soft_hold_enabled = 0` in the settings), asks for a confirmation and never sends a stop or an emergency stop.
-* Asks the server to stop every machine by software (`eh3d-watch stop-all --yes`). It is off by default (`software_stop_enabled = 0`), always asks for `--yes` and shows how each machine ended, the unconfirmed ones first. **It is not a hardware emergency stop.**
+* "Pause all": asks the server to pause the job of every machine (`eh3d-watch stop-all --yes`). It is off by default (`software_stop_enabled = 0`), always asks for `--yes`, never cancels a job or asks for a stop, sends nothing to a machine that cannot be paused and shows how each machine ended, the unconfirmed ones first. **It is not an emergency stop and does not replace the physical stop button.**
 
 It does not connect to a real server or to a real machine. Every sentence is in eight languages and every tuned value is in `watch.default.cfg`.
 
@@ -77,7 +77,7 @@ The command line asks the watch logic, which in this version is answered only by
 
 ## 🚀 Quick start
 
-You need a Rust toolchain (the version is in `rust-toolchain.toml`) and Python 3.10 or newer for the repository checks. Everything runs against the simulator; the last two commands are refused because the hold and the software stop are off by default.
+You need a Rust toolchain (the version is in `rust-toolchain.toml`) and Python 3.10 or newer for the repository checks. Everything runs against the simulator; the last two commands are refused because the hold and "pause all" are off by default.
 
 ```bash
 cargo build --release
@@ -88,7 +88,7 @@ cargo run -- stop-all --yes
 
 ## 🧪 Testing
 
-`cargo test` runs 65 tests on a computer, against the simulator. The CI runs the format check, clippy with warnings as errors and the tests on Linux and Windows, and the checks of the repository and of its pictures.
+`cargo test` runs 71 tests on a computer, against the simulator. The CI runs the format check, clippy with warnings as errors and the tests on Linux and Windows, and the checks of the repository and of its pictures.
 
 ```bash
 cargo test
@@ -112,7 +112,7 @@ The version lives in `Cargo.toml` and in `eh3d.project.json`, and each version h
 EH3D-WATCH/
 ├── src/
 │   ├── cli.rs main.rs                           the command line
-│   ├── watch.rs fleet.rs stop.rs                screen, soft hold, software stop and fleet reading
+│   ├── watch.rs fleet.rs stop.rs                screen, soft hold, pause all and fleet reading
 │   ├── sim.rs transport.rs                      simulator of the server and how it is asked
 │   ├── config.rs lang.rs error.rs               settings, eight languages and error codes
 │   └── lib.rs                                   the root of the library

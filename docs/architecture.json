@@ -1,8 +1,8 @@
 {
   "repo": "EH3D-WATCH",
   "ecosystem": "eh3d",
-  "tagline": "State, soft hold and software stop, against a simulator only.",
-  "description": "A person uses the command line of EH3D-WATCH, which reads the settings and asks the watch logic for one line per machine, for a soft hold of a job or for a software stop of every machine. In this version the answers come only from a built-in simulator of the server; no real server, watch or machine is involved.",
+  "tagline": "State, soft hold and pause all, against a simulator only.",
+  "description": "A person uses the command line of EH3D-WATCH, which reads the settings and asks the watch logic for one line per machine, for a soft hold of a job or for a pause of the job of every machine. In this version the answers come only from a built-in simulator of the server; no real server, watch or machine is involved.",
   "columns": [
     "WHO USES IT",
     "THIS REPOSITORY",
@@ -41,7 +41,7 @@
       "title": "Watch logic",
       "lines": [
         "screen lines, limits,",
-        "hold and stop off"
+        "hold and pause all off"
       ],
       "code": [
         "src/watch.rs",

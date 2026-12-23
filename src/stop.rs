@@ -4,55 +4,53 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The answer of `POST /api/v1/stop-all` of the server, read with limits: how the software stop of each machine ended. A machine counts as standing only when the server says
-//! `stopped` or `idle`; any other word, one of a newer server included, asks for a person to look at the machine. It is not an emergency stop.
+//! "Pause all": a soft stop made of the pauses the server offers, one request for each job. It never asks for a stop of every machine, an emergency stop or the cancel of a job
+//! (on a laser the cancel is an emergency stop that latches the machine). This file reads the lists of the server, with limits, and says how each machine ended. A machine
+//! counts as standing still only when the server says its job is paused or that it has none. It is not an emergency stop.
 
 use crate::error::WatchError;
-use crate::fleet::MAX_ID_CHARS;
+use crate::fleet::{safe_id, MAX_ID_CHARS};
 use serde_json::Value;
 
-/// How the stop of one machine ended, as the server says it.
+/// The most entries of a list that is read.
+pub const MAX_ENTRIES: usize = 4096;
+
+/// The kinds of station that only read files and make reports: they move nothing, so there is nothing of theirs to pause.
+const STATIONS: [&str; 5] = ["cad", "cam", "gerber", "pcb", "vision"];
+
+/// The kind whose jobs are the ones of the fleet, paused from there.
+const FLEET_KIND: &str = "bungard";
+
+/// How "pause all" ended for one machine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
-    /// Something read back says that it stands.
-    Stopped,
-    /// The server had no job on it and sent nothing.
-    Idle,
-    /// The order went out and nothing confirmed it.
+    /// The server says the job is paused.
+    Paused,
+    /// The job was paused already.
+    AlreadyPaused,
+    /// The server took the pause and has not said that the machine holds.
     Asked,
-    /// The order could not be delivered.
-    NotReached,
-    /// The server has no way, or is not allowed, to stop it.
+    /// The server has no job on it: nothing was sent.
+    NoJob,
+    /// The server offers no pause for this machine: nothing was sent.
+    NoPause,
+    /// The server refused the pause.
     Refused,
-    /// The stop failed in the server.
-    Failed,
-    /// No answer in time.
-    NoAnswer,
-    /// A word that this version does not know.
-    Unknown,
+    /// The pause could not be delivered.
+    NotReached,
 }
 
 impl Outcome {
-    fn from_word(word: &str) -> Outcome {
-        match word {
-            "stopped" => Outcome::Stopped,
-            "idle" => Outcome::Idle,
-            "asked" => Outcome::Asked,
-            "not_reached" => Outcome::NotReached,
-            "refused" => Outcome::Refused,
-            "error" => Outcome::Failed,
-            "no_answer" => Outcome::NoAnswer,
-            _ => Outcome::Unknown,
-        }
-    }
-
-    /// Whether a person has to look at the machine: every outcome but `stopped` and `idle`.
+    /// Whether a person has to look at the machine: every outcome but `paused`, `already paused` and `no job`.
     pub fn needs_attention(self) -> bool {
-        !matches!(self, Outcome::Stopped | Outcome::Idle)
+        !matches!(
+            self,
+            Outcome::Paused | Outcome::AlreadyPaused | Outcome::NoJob
+        )
     }
 }
 
-/// The stop of one machine.
+/// What became of one machine.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Halted {
     /// The name for a person (the identifier when there is no name).
@@ -61,13 +59,45 @@ pub struct Halted {
     pub outcome: Outcome,
 }
 
-/// The stop of every machine.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The result of "pause all".
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct StopReport {
-    /// The machines, in the order of the answer.
+    /// The machines, in the order they were asked.
     pub machines: Vec<Halted>,
-    /// Whether the server, or any outcome of the list, asks for a person to look.
-    pub needs_attention: bool,
+    /// Whether some list of machines could not be read, so that a machine may be missing from `machines`.
+    pub unread: bool,
+}
+
+impl StopReport {
+    /// Adds a machine.
+    pub fn add(&mut self, name: impl Into<String>, outcome: Outcome) {
+        self.machines.push(Halted {
+            name: name.into(),
+            outcome,
+        });
+    }
+
+    /// Whether a person has to look: a machine that is not standing for sure, or a list that could not be read.
+    pub fn needs_attention(&self) -> bool {
+        self.unread || self.machines.iter().any(|m| m.outcome.needs_attention())
+    }
+}
+
+/// One machine of `GET /api/v1/work/machines` that may have something to pause.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkMachine {
+    /// The identifier, when it is safe to put in an address.
+    pub id: Option<String>,
+    /// The name for a person.
+    pub name: String,
+    /// The kind (`cnc`, `laser`, `printer3d`, `pnp`, `bambu`, ...).
+    pub kind: String,
+    /// The active job: `Ok(None)` when there is none, `Err` when its identifier cannot be put in an address.
+    pub job: Result<Option<String>, ()>,
+    /// Whether the kind says it can pause a job of the queue.
+    pub pauses: bool,
+    /// Whether the server takes a print order (pause) for this Bambu printer now.
+    pub print_control: bool,
 }
 
 fn input(why: impl Into<String>) -> WatchError {
@@ -86,43 +116,84 @@ fn shown(value: Option<&Value>) -> Option<String> {
         .filter(|s| !s.trim().is_empty())
 }
 
-impl StopReport {
-    /// Reads the answer of the stop: at most `max_body_bytes` of text, a list `machines` of at most 4096 entries, each with its `outcome`.
-    pub fn parse(body: &str, max_body_bytes: usize) -> Result<StopReport, WatchError> {
-        if body.len() > max_body_bytes {
-            return Err(input(format!(
-                "the answer is larger than {max_body_bytes} bytes"
-            )));
-        }
-        let value: Value =
-            serde_json::from_str(body).map_err(|e| input(format!("not JSON: {e}")))?;
-        let list = value
-            .get("machines")
-            .and_then(Value::as_array)
-            .ok_or_else(|| input("the answer has no list of machines"))?;
-        if list.len() > 4096 {
-            return Err(input("more than 4096 machines"));
-        }
-        let mut machines = Vec::with_capacity(list.len());
-        for item in list {
-            let outcome = item
-                .get("outcome")
-                .and_then(Value::as_str)
-                .ok_or_else(|| input("a machine has no outcome"))?;
-            machines.push(Halted {
-                name: shown(item.get("name"))
-                    .or_else(|| shown(item.get("id")))
-                    .unwrap_or_else(|| "?".to_string()),
-                outcome: Outcome::from_word(outcome),
-            });
-        }
-        let needs_attention = value.get("needs_attention").and_then(Value::as_bool) == Some(true)
-            || machines.iter().any(|m| m.outcome.needs_attention());
-        Ok(StopReport {
-            machines,
-            needs_attention,
-        })
+fn name_of(item: &Value) -> String {
+    shown(item.get("name"))
+        .or_else(|| shown(item.get("id")))
+        .unwrap_or_else(|| "?".to_string())
+}
+
+fn list(body: &str, key: &str, max_body_bytes: usize) -> Result<Vec<Value>, WatchError> {
+    if body.len() > max_body_bytes {
+        return Err(input(format!(
+            "the answer is larger than {max_body_bytes} bytes"
+        )));
     }
+    let mut value: Value =
+        serde_json::from_str(body).map_err(|e| input(format!("not JSON: {e}")))?;
+    let Some(Value::Array(entries)) = value.get_mut(key).map(Value::take) else {
+        return Err(input(format!("the answer has no list of {key}")));
+    };
+    if entries.len() > MAX_ENTRIES {
+        return Err(input(format!("more than {MAX_ENTRIES} {key}")));
+    }
+    Ok(entries)
+}
+
+/// Reads `GET /api/v1/work/machines`. The stations that move nothing and the machines of the fleet are left out.
+pub fn work_machines(body: &str, max_body_bytes: usize) -> Result<Vec<WorkMachine>, WatchError> {
+    let mut out = Vec::new();
+    for item in list(body, "machines", max_body_bytes)? {
+        let kind = item
+            .get("plugin")
+            .and_then(Value::as_str)
+            .ok_or_else(|| input("a machine has no kind"))?;
+        if kind == FLEET_KIND || STATIONS.contains(&kind) {
+            continue;
+        }
+        let job = match item.get("job") {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::String(id)) if safe_id(id) => Ok(Some(id.clone())),
+            Some(_) => Err(()),
+        };
+        let print_control = item
+            .pointer("/detail/open_groups")
+            .and_then(Value::as_array)
+            .is_some_and(|groups| groups.iter().any(|g| g == "print_control"));
+        out.push(WorkMachine {
+            id: item
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|id| safe_id(id))
+                .map(str::to_string),
+            name: name_of(&item),
+            kind: kind.to_string(),
+            job,
+            pauses: item
+                .pointer("/capabilities/pause")
+                .and_then(Value::as_str)
+                .is_some_and(|p| p != "none"),
+            print_control,
+        });
+    }
+    Ok(out)
+}
+
+/// Reads `GET /api/v1/printers` or `GET /api/v1/pnp/nodes`: the names of the entries that are on and that the server can only watch. An entry of a machine of a plugin
+/// (`"origin": "machine"`) is left out: it is in the list of the work machines.
+pub fn watched(body: &str, key: &str, max_body_bytes: usize) -> Result<Vec<String>, WatchError> {
+    Ok(list(body, key, max_body_bytes)?
+        .iter()
+        .filter(|p| p.get("enabled") != Some(&Value::Bool(false)))
+        .filter(|p| p.get("origin").and_then(Value::as_str) != Some("machine"))
+        .map(name_of)
+        .collect())
+}
+
+/// Whether a job, as the server shows it, is paused.
+pub fn says_paused(body: &str, max_body_bytes: usize) -> bool {
+    body.len() <= max_body_bytes
+        && serde_json::from_str::<Value>(body)
+            .is_ok_and(|v| v.get("state").and_then(Value::as_str) == Some("paused"))
 }
 
 #[cfg(test)]
@@ -132,63 +203,74 @@ mod tests {
     const BIG: usize = 262_144;
 
     #[test]
-    fn every_word_of_the_server_is_read_and_only_two_need_no_look() {
-        for (word, outcome) in [
-            ("stopped", Outcome::Stopped),
-            ("idle", Outcome::Idle),
-            ("asked", Outcome::Asked),
-            ("not_reached", Outcome::NotReached),
-            ("refused", Outcome::Refused),
-            ("error", Outcome::Failed),
-            ("no_answer", Outcome::NoAnswer),
-            ("melted", Outcome::Unknown),
+    fn only_paused_and_no_job_need_no_look() {
+        for (outcome, look) in [
+            (Outcome::Paused, false),
+            (Outcome::AlreadyPaused, false),
+            (Outcome::NoJob, false),
+            (Outcome::Asked, true),
+            (Outcome::NoPause, true),
+            (Outcome::Refused, true),
+            (Outcome::NotReached, true),
         ] {
-            let body = format!(
-                r#"{{"needs_attention":false,"machines":[{{"id":"m","outcome":"{word}"}}]}}"#
-            );
-            let report = StopReport::parse(&body, BIG).unwrap();
-            assert_eq!(report.machines[0].outcome, outcome, "{word}");
-            assert_eq!(report.machines[0].name, "m");
-            assert_eq!(
-                report.needs_attention,
-                !matches!(word, "stopped" | "idle"),
-                "{word}"
-            );
+            let mut report = StopReport::default();
+            report.add("m", outcome);
+            assert_eq!(report.needs_attention(), look, "{outcome:?}");
         }
+        let unread = StopReport {
+            unread: true,
+            ..StopReport::default()
+        };
+        assert!(unread.needs_attention());
     }
 
     #[test]
-    fn the_flag_of_the_server_is_never_lowered() {
-        let body = r#"{"needs_attention":true,"machines":[{"id":"m","outcome":"stopped"}]}"#;
-        assert!(StopReport::parse(body, BIG).unwrap().needs_attention);
+    fn the_work_machines_are_read_without_the_stations_and_the_fleet() {
+        let body = r#"{"machines":[
+            {"id":"b","plugin":"bungard","job":"j"},
+            {"id":"g","plugin":"gerber","job":"j"},
+            {"id":"c","name":"CNC","plugin":"cnc","job":"j-1","capabilities":{"pause":"all"}},
+            {"id":"p","plugin":"bambu","job":null,"capabilities":{"pause":"none"},"detail":{"open_groups":["print_control"]}},
+            {"id":"../x","name":"Odd","plugin":"laser","job":"../y","capabilities":{"pause":"all"}}]}"#;
+        let found = work_machines(body, BIG).unwrap();
+        assert_eq!(found.len(), 3);
+        assert_eq!(found[0].job, Ok(Some("j-1".into())));
+        assert!(found[0].pauses && !found[0].print_control);
+        assert!(!found[1].pauses && found[1].print_control);
+        assert_eq!(found[1].name, "p");
+        assert_eq!((found[2].id.clone(), found[2].job.clone()), (None, Err(())));
     }
 
     #[test]
-    fn a_damaged_report_is_an_error_and_never_a_stop() {
+    fn a_printer_of_the_list_that_is_on_is_watched_only() {
+        let body = r#"{"printers":[{"id":"a","name":"A\u0007","enabled":true},{"id":"b","enabled":false},{"id":"c","origin":"machine","enabled":true}]}"#;
+        assert_eq!(watched(body, "printers", BIG).unwrap(), ["A"]);
+    }
+
+    #[test]
+    fn a_damaged_list_is_an_error() {
         for body in [
             "",
             "<html>",
             "{}",
             r#"{"machines":{}}"#,
             r#"{"machines":[{"id":"m"}]}"#,
-            r#"{"machines":[{"id":"m","outcome":1}]}"#,
         ] {
-            let why = StopReport::parse(body, BIG).unwrap_err();
+            let why = work_machines(body, BIG).unwrap_err();
             assert!(matches!(why, WatchError::Input(_)), "{body}: {why}");
         }
-        let ok = r#"{"machines":[]}"#;
-        assert!(StopReport::parse(ok, ok.len()).is_ok());
-        assert!(StopReport::parse(ok, ok.len() - 1).is_err());
-        let many = vec![r#"{"outcome":"idle"}"#; 4097].join(",");
-        assert!(StopReport::parse(&format!(r#"{{"machines":[{many}]}}"#), 4_194_304).is_err());
+        let ok = r#"{"nodes":[]}"#;
+        assert!(watched(ok, "nodes", ok.len()).is_ok());
+        assert!(watched(ok, "nodes", ok.len() - 1).is_err());
+        let many = vec!["{}"; MAX_ENTRIES + 1].join(",");
+        assert!(watched(&format!(r#"{{"nodes":[{many}]}}"#), "nodes", BIG).is_err());
     }
 
     #[test]
-    fn a_name_loses_its_control_characters_and_has_a_stand_in() {
-        let body =
-            "{\"machines\":[{\"name\":\"A\\u0007B\",\"outcome\":\"idle\"},{\"outcome\":\"idle\"}]}";
-        let report = StopReport::parse(body, BIG).unwrap();
-        assert_eq!(report.machines[0].name, "AB");
-        assert_eq!(report.machines[1].name, "?");
+    fn a_job_is_paused_only_when_the_server_says_the_word() {
+        assert!(says_paused(r#"{"state":"paused"}"#, BIG));
+        for body in [r#"{"state":"running"}"#, r#"{"ok":true}"#, "paused", ""] {
+            assert!(!says_paused(body, BIG), "{body}");
+        }
     }
 }

@@ -5,10 +5,10 @@
 // =============================================================================
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! EH3D-WATCH: the minimal wrist companion of the EH3D workshop. It shows the state of the machines, as the server reports it, can ask the server to hold (pause) a job and can ask
-//! it to stop every machine by software.
+//! it to pause the job of every machine.
 //!
-//! It only runs against a simulator of the server: no real server, machine or watch is involved in this version. The hold and the stop are off unless the settings switch them on
-//! and ask for a confirmation. The stop is by software, not a hardware emergency stop: this is not a safety system and it does not replace the button of the machine.
+//! It only runs against a simulator of the server: no real server, machine or watch is involved in this version. The hold and "pause all" are off unless the settings switch them on
+//! and ask for a confirmation. "Pause all" is made of pauses, not an emergency stop: this is not a safety system and it does not replace the button of the machine.
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 

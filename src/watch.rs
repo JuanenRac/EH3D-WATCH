@@ -4,21 +4,30 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The app: read the state of the machines and, when it is allowed and confirmed, ask the server to hold a job (its `pause`) or to stop every machine by software. Neither is an
-//! emergency stop. After a hold the watch only says that it was asked; after a stop it says, machine by machine, what the server answered.
+//! The app: read the state of the machines and, when it is allowed and confirmed, ask the server to hold a job (its `pause`) or to pause the jobs of every machine. Neither is an
+//! emergency stop. After a hold the watch only says that it was asked; after "pause all" it says, machine by machine, what the server answered.
 
 use crate::config::Config;
 use crate::error::WatchError;
 use crate::fleet::{safe_id, Fleet, Machine, State};
 use crate::lang::{Lang, Msg};
-use crate::stop::{Halted, Outcome, StopReport};
+use crate::stop::{self, Halted, Outcome, StopReport, WorkMachine};
 use crate::transport::{Response, Transport};
 
 /// The path of the state of every machine.
 pub const FLEET_PATH: &str = "/api/v1/fleet";
 
-/// The path of the software stop of every machine.
-pub const STOP_ALL_PATH: &str = "/api/v1/stop-all";
+/// The path of the machines of the work queue.
+pub const WORK_MACHINES_PATH: &str = "/api/v1/work/machines";
+
+/// The path of the printers the server watches.
+pub const PRINTERS_PATH: &str = "/api/v1/printers";
+
+/// The path of the pick-and-place nodes the server watches.
+pub const NODES_PATH: &str = "/api/v1/pnp/nodes";
+
+/// The body of the pause of the print of a Bambu printer.
+pub const BAMBU_PAUSE_BODY: &str = r#"{"action":"pause","confirm":true}"#;
 
 /// What the hold ended in when the server did not refuse it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -173,8 +182,9 @@ impl<T: Transport> Watch<T> {
         }
     }
 
-    /// Asks the server to stop every machine by software. Nothing is sent when the stop is off in the settings (the default) or when `confirmed` is false: the confirmation has
-    /// no setting that removes it. It does not read the fleet first, so that a damaged or slow fleet never holds the stop back.
+    /// "Pause all": asks the server to pause the job of every machine, one by one, with the pause it offers for that machine. It never cancels a job and never asks for a stop.
+    /// Nothing is sent when it is off in the settings (the default) or when `confirmed` is false: the confirmation has no setting that removes it. A list that cannot be read
+    /// does not hold the others back; when neither list of machines with jobs can be read it is an error and nothing was paused.
     pub fn stop_all(&mut self, confirmed: bool) -> Result<StopReport, WatchError> {
         if !self.config.software_stop_enabled {
             return Err(WatchError::StopDisabled);
@@ -182,15 +192,126 @@ impl<T: Transport> Watch<T> {
         if !confirmed {
             return Err(WatchError::StopNotConfirmed);
         }
-        let response = self.transport.post(STOP_ALL_PATH)?;
+        let fleet = self.refresh();
+        let max = self.config.max_body_bytes;
+        let work = self
+            .read(WORK_MACHINES_PATH)
+            .and_then(|body| stop::work_machines(&body, max));
+        if let (Err(e), Err(_)) = (&fleet, &work) {
+            return Err(e.clone());
+        }
+        let mut report = StopReport {
+            unread: fleet.is_err() || work.is_err(),
+            ..StopReport::default()
+        };
+        for machine in fleet.map(|f| f.machines).unwrap_or_default() {
+            match &machine.job {
+                // the fleet also lists the machines of the server that have no job; they are told as such
+                None => report.add(machine.name, Outcome::NoJob),
+                Some(job) if job.held => report.add(machine.name, Outcome::AlreadyPaused),
+                Some(job) => {
+                    let answer = self
+                        .transport
+                        .post(&format!("/api/v1/jobs/{}/pause", job.id));
+                    report.add(machine.name, self.paused_as(answer, None));
+                }
+            }
+        }
+        for machine in work.unwrap_or_default() {
+            let outcome = self.pause_work(&machine);
+            report.add(machine.name, outcome);
+        }
+        for (path, key) in [(PRINTERS_PATH, "printers"), (NODES_PATH, "nodes")] {
+            match self.watched(path, key) {
+                Ok(names) => {
+                    for name in names {
+                        report.add(name, Outcome::NoPause);
+                    }
+                }
+                Err(_) => report.unread = true,
+            }
+        }
+        Ok(report)
+    }
+
+    fn read(&mut self, path: &str) -> Result<String, WatchError> {
+        let response = self.transport.get(path)?;
         if !(200..300).contains(&response.status) {
             return Err(refusal(&response));
         }
-        StopReport::parse(&response.body, self.config.max_body_bytes)
+        Ok(response.body)
     }
 
-    /// The lines of the screen after a stop. The machines that need a look come first, each line starts with the outcome (so that a narrow screen cuts the name and never the
-    /// outcome), and the sentences about the stop itself are never cut.
+    /// The machines the server only watches. A part of the server that is switched off (501, `..._off`) has none.
+    fn watched(&mut self, path: &str, key: &str) -> Result<Vec<String>, WatchError> {
+        let response = self.transport.get(path)?;
+        if response.status == 501 && error_code(&response.body).ends_with("_off") {
+            return Ok(Vec::new());
+        }
+        if !(200..300).contains(&response.status) {
+            return Err(refusal(&response));
+        }
+        stop::watched(&response.body, key, self.config.max_body_bytes)
+    }
+
+    fn pause_work(&mut self, machine: &WorkMachine) -> Outcome {
+        if machine.kind == "bambu" {
+            // its prints are not jobs of the queue: the server takes an order for the printer, only when its settings allow it
+            return match &machine.id {
+                Some(id) if machine.print_control => {
+                    let answer = self.transport.post_json(
+                        &format!("/api/v1/work/machines/{id}/bambu/print"),
+                        BAMBU_PAUSE_BODY,
+                    );
+                    self.paused_as(answer, None)
+                }
+                _ => Outcome::NoPause,
+            };
+        }
+        match &machine.job {
+            Ok(None) => Outcome::NoJob,
+            Ok(Some(job)) if machine.pauses => {
+                let answer = self
+                    .transport
+                    .post(&format!("/api/v1/work/jobs/{job}/pause"));
+                self.paused_as(answer, Some(job))
+            }
+            _ => Outcome::NoPause,
+        }
+    }
+
+    /// What the answer to a pause means. `work_job` is the job of the queue, to ask whether it was paused already when the server says it is not in a state to pause.
+    fn paused_as(
+        &mut self,
+        answer: Result<Response, WatchError>,
+        work_job: Option<&str>,
+    ) -> Outcome {
+        let max = self.config.max_body_bytes;
+        let Ok(response) = answer else {
+            return Outcome::NotReached;
+        };
+        match response.status {
+            200..=299 if stop::says_paused(&response.body, max) => Outcome::Paused,
+            200..=299 => Outcome::Asked,
+            409 => {
+                let paused = work_job.is_some_and(|job| {
+                    self.read(&format!("/api/v1/work/jobs/{job}"))
+                        .is_ok_and(|body| stop::says_paused(&body, max))
+                });
+                if paused {
+                    Outcome::AlreadyPaused
+                } else {
+                    Outcome::Refused
+                }
+            }
+            501 => Outcome::Refused,
+            500.. => Outcome::NotReached,
+            _ => Outcome::Refused,
+        }
+    }
+
+    /// The lines of the screen after "pause all". The machines that need a look come first, each line starts with the outcome (so that a narrow screen cuts the name and never the
+    /// outcome), and the sentences about the pause itself are never cut.
     pub fn stop_screen(&self, report: &StopReport) -> Vec<String> {
         let width = self.config.line_chars;
         let mut lines = vec![
@@ -204,14 +325,13 @@ impl<T: Transport> Watch<T> {
         machines.sort_by_key(|m| !m.outcome.needs_attention());
         for machine in machines.iter().take(self.config.max_machines) {
             let word = match machine.outcome {
-                Outcome::Stopped => Msg::OutStopped,
-                Outcome::Idle => Msg::OutIdle,
+                Outcome::Paused => Msg::OutPaused,
+                Outcome::AlreadyPaused => Msg::OutAlready,
                 Outcome::Asked => Msg::OutAsked,
-                Outcome::NotReached => Msg::OutNotReached,
+                Outcome::NoJob => Msg::OutIdle,
+                Outcome::NoPause => Msg::OutNoPause,
                 Outcome::Refused => Msg::OutRefused,
-                Outcome::Failed => Msg::OutFailed,
-                Outcome::NoAnswer => Msg::OutNoAnswer,
-                Outcome::Unknown => Msg::OutUnknown,
+                Outcome::NotReached => Msg::OutNotReached,
             };
             lines.push(cut(
                 &format!("{}: {}", word.text(self.lang), machine.name),
@@ -225,13 +345,24 @@ impl<T: Transport> Watch<T> {
                 width,
             ));
         }
-        if report.needs_attention {
-            lines.push(Msg::StopCheck.text(self.lang).to_string());
+        let any = |wanted: &[Outcome]| machines.iter().any(|m| wanted.contains(&m.outcome));
+        let mut say = |msg: Msg| lines.push(msg.text(self.lang).to_string());
+        if report.unread {
+            say(Msg::StopUnread);
+        }
+        if any(&[Outcome::NoPause]) {
+            say(Msg::StopNothingSent);
+        }
+        if any(&[Outcome::Paused, Outcome::AlreadyPaused, Outcome::Asked]) {
+            say(Msg::StopStillOn);
+        }
+        if report.needs_attention() {
+            say(Msg::StopCheck);
         }
         lines
     }
 
-    /// What to add when a stop was sent, or tried, and there is no report of it: the person has to act on the machine.
+    /// What to add when a pause of everything was tried, and there is no report of it: the person has to act on the machine.
     pub fn stop_unsure_text(&self, error: &WatchError) -> Option<&'static str> {
         match error {
             WatchError::Link(_) | WatchError::Input(_) | WatchError::Server { .. } => {
@@ -507,34 +638,86 @@ mod tests {
         assert!(w.transport().requests.is_empty());
     }
 
+    fn posts(sim: &Simulator) -> Vec<&str> {
+        sim.requests
+            .iter()
+            .filter(|(m, _)| m == "POST")
+            .map(|(_, p)| p.as_str())
+            .collect()
+    }
+
+    fn outcomes(report: &StopReport) -> Vec<(&str, Outcome)> {
+        report
+            .machines
+            .iter()
+            .map(|m| (m.name.as_str(), m.outcome))
+            .collect()
+    }
+
     #[test]
-    fn a_confirmed_stop_sends_one_request_and_reads_each_machine() {
+    fn pause_all_asks_only_for_pauses_and_reads_each_machine() {
         let mut w = stopping(Scenario::Busy);
         let report = w.stop_all(true).unwrap();
         assert_eq!(
-            w.transport().requests,
-            [("POST".to_string(), STOP_ALL_PATH.to_string())]
+            posts(w.transport()),
+            [
+                "/api/v1/jobs/job-1/pause",
+                "/api/v1/work/jobs/work-cnc/pause"
+            ]
         );
-        assert!(!report.needs_attention);
+        assert_eq!(
+            outcomes(&report),
+            [
+                ("Bench router", Outcome::Asked),
+                ("Bench printer", Outcome::NoJob),
+                ("Bench CNC", Outcome::Paused),
+                ("Bench laser", Outcome::NoJob),
+            ]
+        );
         let lines = w.stop_screen(&report);
         assert!(lines[1].contains("not an emergency stop"));
-        assert_eq!(lines[2], "stopped: Bench router");
-        assert_eq!(lines.len(), 4);
-        // the next look shows nothing running
-        let fleet = w.refresh().unwrap();
-        assert!(fleet.machines.iter().all(|m| m.job.is_none()));
+        assert_eq!(lines[2], "pause asked: Bench ro~");
+        assert!(lines.iter().any(|l| l == "paused: Bench CNC"));
+        assert!(lines.iter().any(|l| l.contains("heaters")));
+    }
+
+    #[test]
+    fn no_scenario_ever_asks_for_a_stop_or_a_cancel() {
+        for scenario in Scenario::ALL {
+            let mut w = stopping(scenario);
+            let _ = w.stop_all(true);
+            for (_, path) in &w.transport().requests {
+                for word in ["stop", "emergency", "cancel"] {
+                    assert!(!path.contains(word), "{scenario:?}: {path}");
+                }
+            }
+        }
     }
 
     #[test]
     fn what_is_not_confirmed_comes_first_and_is_never_called_stopped() {
         let mut w = stopping(Scenario::StopPartial);
         let report = w.stop_all(true).unwrap();
-        assert!(report.needs_attention);
+        assert_eq!(
+            outcomes(&report),
+            [
+                ("Bench router", Outcome::NotReached),
+                ("Bench printer", Outcome::NoJob),
+                ("Bench CNC", Outcome::Paused),
+                ("Bench laser", Outcome::Refused),
+                ("Shop Bambu", Outcome::NoPause),
+                ("Shop printer", Outcome::NoPause),
+                ("Head node", Outcome::NoPause),
+            ]
+        );
+        // nothing at all was sent to the machines with no pause
+        assert_eq!(posts(w.transport()).len(), 3);
         let lines = w.stop_screen(&report);
         assert_eq!(lines[2], "not reached: Bench ro~");
-        assert_eq!(lines[3], "cannot stop: Shop pri~");
-        assert_eq!(lines[4], "stopped: Bench printer");
-        assert!(lines[5].contains("buttons"));
+        assert_eq!(lines[3], "refused: Bench laser");
+        assert_eq!(lines[4], "cannot pause: Shop Ba~");
+        assert!(lines.iter().any(|l| l.contains("were sent nothing")));
+        assert!(lines.last().unwrap().contains("buttons"));
         // with one line only, the one that is kept is a machine that needs a look
         let config = Config {
             software_stop_enabled: true,
@@ -544,20 +727,103 @@ mod tests {
         let w = Watch::new(Simulator::new(Scenario::StopPartial), config, Lang::En);
         let lines = w.stop_screen(&report);
         assert!(lines[2].starts_with("not reached"));
-        assert!(lines[3].starts_with("+2 "));
+        assert!(lines[3].starts_with("+6 "));
     }
 
     #[test]
-    fn a_viewer_may_stop_and_a_failed_stop_says_that_it_may_not_have_arrived() {
-        assert!(stopping(Scenario::Viewer).stop_all(true).is_ok());
+    fn a_job_that_is_paused_already_is_told_as_such() {
+        let mut w = stopping(Scenario::Held);
+        let report = w.stop_all(true).unwrap();
+        assert_eq!(report.machines[0].outcome, Outcome::AlreadyPaused);
+        assert_eq!(report.machines[2].outcome, Outcome::AlreadyPaused);
+        assert!(!report.needs_attention());
+        assert_eq!(posts(w.transport()), ["/api/v1/work/jobs/work-cnc/pause"]);
+    }
+
+    #[test]
+    fn a_bambu_print_is_paused_only_when_the_server_takes_the_order() {
+        let mut w = stopping(Scenario::Bambu);
+        let report = w.stop_all(true).unwrap();
+        assert!(outcomes(&report).contains(&("Shop Bambu", Outcome::Asked)));
+        assert!(posts(w.transport()).contains(&"/api/v1/work/machines/shop-bambu/bambu/print"));
+        assert_eq!(w.transport().bodies, [BAMBU_PAUSE_BODY]);
+    }
+
+    #[test]
+    fn a_viewer_is_refused_and_told_so() {
+        let mut w = stopping(Scenario::Viewer);
+        let report = w.stop_all(true).unwrap();
+        assert_eq!(report.machines[0].outcome, Outcome::Refused);
+        assert_eq!(report.machines[2].outcome, Outcome::Refused);
+        assert!(report.needs_attention());
+    }
+
+    #[test]
+    fn a_failed_pause_of_everything_says_that_it_may_not_have_arrived() {
         for scenario in [Scenario::Offline, Scenario::NoLogin, Scenario::Garbage] {
             let mut w = stopping(scenario);
             let why = w.stop_all(true).unwrap_err();
             let text = w.stop_unsure_text(&why).unwrap();
             assert!(text.contains("may not have arrived"), "{scenario:?}");
+            assert!(posts(w.transport()).is_empty());
         }
         let w = stopping(Scenario::Busy);
         assert_eq!(w.stop_unsure_text(&WatchError::StopDisabled), None);
+    }
+
+    /// A server that gives one answer for each path, and 404 for the rest.
+    struct Fixed(Vec<(&'static str, u16, &'static str)>);
+
+    impl Fixed {
+        fn answer(&self, path: &str) -> Result<Response, WatchError> {
+            let found = self.0.iter().find(|a| a.0 == path);
+            Ok(Response {
+                status: found.map_or(404, |a| a.1),
+                body: found.map_or("{}", |a| a.2).to_string(),
+            })
+        }
+    }
+
+    impl Transport for Fixed {
+        fn get(&mut self, path: &str) -> Result<Response, WatchError> {
+            self.answer(path)
+        }
+        fn post(&mut self, path: &str) -> Result<Response, WatchError> {
+            self.answer(path)
+        }
+        fn post_json(&mut self, path: &str, _body: &str) -> Result<Response, WatchError> {
+            self.answer(path)
+        }
+    }
+
+    #[test]
+    fn a_list_that_cannot_be_read_does_not_hold_the_others_back_and_is_told() {
+        let config = Config {
+            software_stop_enabled: true,
+            line_chars: 80,
+            ..Config::default()
+        };
+        let server = Fixed(vec![
+            (
+                WORK_MACHINES_PATH,
+                200,
+                r#"{"machines":[{"id":"c","name":"CNC","plugin":"cnc","job":"j","capabilities":{"pause":"all"}},{"id":"o","name":"Odd","plugin":"laser","job":"../x","capabilities":{"pause":"all"}}]}"#,
+            ),
+            ("/api/v1/work/jobs/j/pause", 500, "{}"),
+            (PRINTERS_PATH, 501, r#"{"error":"printers_off"}"#),
+            (NODES_PATH, 501, r#"{"error":"pnp_nodes_off"}"#),
+        ]);
+        let mut w = Watch::new(server, config, Lang::En);
+        let report = w.stop_all(true).unwrap();
+        assert!(report.unread);
+        assert_eq!(
+            outcomes(&report),
+            [("CNC", Outcome::NotReached), ("Odd", Outcome::NoPause)]
+        );
+        assert!(w
+            .stop_screen(&report)
+            .iter()
+            .any(|l| l.contains("could not be read")));
     }
 
     #[test]

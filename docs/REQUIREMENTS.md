@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and saw it work; nothing here is validated.
 
-The register has 19 requirements: 16 implemented, 0 prototype, 3 planned and 0 validated. By progress: 16 done, 0 partial, 0 pending and 3 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 21 requirements: 18 implemented, 0 prototype, 3 planned and 0 validated. By progress: 18 done, 0 partial, 0 pending and 3 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -34,7 +34,9 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | WATC-013 | The app runs on a watch. | planned | blocked | none | `planned:hardware::the_app_runs_on_a_watch` | No Wear OS or watchOS code exists and the platform is not chosen; it needs a watch and a person who looks at it. |
 | WATC-014 | The watch talks to a real server with its own login. | planned | blocked | none | `planned:server::the_watch_talks_to_a_real_server` | Needs a way to keep a login on a watch that nobody has decided, and a server that is tested with it. |
 | WATC-015 | A held job stops at the end of its hole or path on a real machine. | planned | blocked | none | `planned:machine::a_held_job_stops_at_the_end_of_the_hole` | Needs a real machine; the hold was only played against the simulator. |
-| WATC-016 | The software stop of every machine is off by default and nothing is sent while it is off. | implemented | done | simulator | `src/watch::the_stop_is_off_by_default_and_nothing_is_sent` | - |
-| WATC-017 | The software stop always needs a confirmation, and no setting removes it. | implemented | done | simulator | `src/watch::the_stop_always_needs_a_confirmation` | - |
-| WATC-018 | A stop shows how each machine ended, the unconfirmed ones first, and never calls one of them stopped. | implemented | done | simulator | `src/watch::what_is_not_confirmed_comes_first_and_is_never_called_stopped` | - |
-| WATC-019 | A stop that fails says that it may not have arrived. | implemented | done | simulator | `src/watch::a_viewer_may_stop_and_a_failed_stop_says_that_it_may_not_have_arrived` | - |
+| WATC-016 | "Pause all" is off by default and nothing is sent while it is off. | implemented | done | simulator | `src/watch::the_stop_is_off_by_default_and_nothing_is_sent` | - |
+| WATC-017 | "Pause all" always needs a confirmation, and no setting removes it. | implemented | done | simulator | `src/watch::the_stop_always_needs_a_confirmation` | - |
+| WATC-018 | "Pause all" shows how each machine ended, the unconfirmed ones first, and never calls one of them paused. | implemented | done | simulator | `src/watch::what_is_not_confirmed_comes_first_and_is_never_called_stopped` | - |
+| WATC-019 | A "pause all" that fails says that it may not have arrived. | implemented | done | simulator | `src/watch::a_failed_pause_of_everything_says_that_it_may_not_have_arrived` | - |
+| WATC-020 | "Pause all" asks only for pauses, never a stop, an emergency stop or a cancel. | implemented | done | simulator | `src/watch::no_scenario_ever_asks_for_a_stop_or_a_cancel` | - |
+| WATC-021 | A list of machines that cannot be read is told and does not hold the others back. | implemented | done | simulator | `src/watch::a_list_that_cannot_be_read_does_not_hold_the_others_back_and_is_told` | - |

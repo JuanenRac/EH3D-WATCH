@@ -16,7 +16,7 @@ use std::io::Write;
 use std::path::PathBuf;
 
 /// The help text.
-pub const USAGE: &str = "eh3d-watch: the state of the machines, a soft hold of a job and a software stop, against a simulator of the server only
+pub const USAGE: &str = "eh3d-watch: the state of the machines, a soft hold of a job and a pause of every job, against a simulator of the server only
 
   eh3d-watch status [--scenario NAME] [--lang CODE] [--config FILE]
   eh3d-watch hold MACHINE [--yes] [--scenario NAME] [--lang CODE] [--config FILE]
@@ -26,8 +26,9 @@ pub const USAGE: &str = "eh3d-watch: the state of the machines, a soft hold of a
 
 status shows a line for each machine. hold asks the server to hold (pause) the job of a machine; it is off unless the settings switch it on
 (soft_hold_enabled = 1) and asks for --yes unless the settings say otherwise. It is not an emergency stop and never replaces the stop of the machine.
-stop-all asks the server to stop every machine by software; it is off unless the settings switch it on (software_stop_enabled = 1) and always asks for --yes.
-It is not a hardware emergency stop: it can fail or be late, so use the button of the machine. It ends with 1 unless every machine is stopped or idle.
+stop-all is \"pause all\": it asks the server to pause the job of every machine; it is off unless the settings switch it on (software_stop_enabled = 1) and always asks for --yes.
+It never cancels a job and never asks for a stop. It is not an emergency stop and never replaces the stop button of the machine. A machine the server cannot pause is sent nothing
+and is shown as such. It ends with 1 unless every machine is paused or has no job.
 Only the simulator of the server exists in this version: nothing connects to a real server or machine.
 Languages: en, es, de, fr, it, ja, zh, pt.";
 
@@ -166,7 +167,7 @@ fn run_inner(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> Resul
                     for line in watch.stop_screen(&report) {
                         let _ = writeln!(out, "{line}");
                     }
-                    Ok(i32::from(report.needs_attention))
+                    Ok(i32::from(report.needs_attention()))
                 }
                 Err(e) => {
                     let code = fail(Some(&watch), &e, err);
@@ -341,9 +342,9 @@ mod tests {
         let (code, out, err) = go(&["stop-all", "--config", &on]);
         assert_eq!((code, out.as_str()), (1, ""));
         assert!(err.contains("EH3D-WATCH-014") && err.contains("not an emergency stop"));
-        let (code, out, err) = go(&["stop-all", "--yes", "--config", &on]);
+        let (code, out, err) = go(&["stop-all", "--yes", "--scenario", "held", "--config", &on]);
         assert_eq!((code, err.as_str()), (0, ""));
-        assert!(out.contains("not an emergency stop") && out.contains("stopped: Bench router"));
+        assert!(out.contains("not an emergency stop") && out.contains("already paused"));
         let (code, _, _) = go(&["stop-all", "extra", "--config", &on]);
         assert_eq!(code, 2);
     }
@@ -351,16 +352,12 @@ mod tests {
     #[test]
     fn a_stop_that_is_not_confirmed_by_every_machine_or_fails_ends_with_1() {
         let on = settings("stop2.cfg", "[stop]\nsoftware_stop_enabled = 1\n");
-        let (code, out, _) = go(&[
-            "stop-all",
-            "--yes",
-            "--scenario",
-            "stop_partial",
-            "--config",
-            &on,
-        ]);
-        assert_eq!(code, 1);
-        assert!(out.contains("not reached"), "{out}");
+        for (scenario, needle) in [("busy", "pause asked"), ("stop_partial", "cannot pause")] {
+            let (code, out, _) =
+                go(&["stop-all", "--yes", "--scenario", scenario, "--config", &on]);
+            assert_eq!(code, 1, "{scenario}");
+            assert!(out.contains(needle), "{out}");
+        }
         for scenario in ["offline", "no_login", "garbage"] {
             let (code, out, err) =
                 go(&["stop-all", "--yes", "--scenario", scenario, "--config", &on]);
