@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.0.2] - Stop-all from the watch only asks for pauses, never an emergency stop (not tried on a watch)
+
 ### Added
 
 - The manifest of the project gives it the role `ui`, the one the updater of the suite accepts for a client. It no longer carries an empty list of dependencies.
