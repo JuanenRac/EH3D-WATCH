@@ -19,12 +19,12 @@ EH3D-WATCH: the minimal wrist companion of the EH3D workshop; today a library an
 - Every answer of the server is hostile until proven otherwise: sizes, counts, numbers and identifiers are checked before use, and everything is bounded. An identifier that goes into an address is checked to be safe first.
 - No `unwrap` or `expect` in code that handles external data. No `unsafe`.
 - Every public item is documented. Values with a unit carry it in the name.
-- Every tuned value (a limit, a width, a switch) is a setting in `watch.default.cfg`, not a constant buried in the code. Every security option has a switch in the settings with the conservative value as the default: the soft hold and the software stop are off and ask for a confirmation.
+- Every tuned value (a limit, a width, a switch) is a setting in `watch.default.cfg`, not a constant buried in the code. Every security option has a switch in the settings with the conservative value as the default: the soft hold and "pause all" are off and ask for a confirmation.
 - Every sentence of the screen has a text in the eight languages (English, Spanish, German, French, Italian, Japanese, Chinese and European Portuguese, as spoken in Portugal).
 
 ## 4. Safety rules
 
-- The watch asks for two things only: the `pause` of a job and the stop of every machine by software (`stop-all`). Neither is an emergency stop, and every sentence that says one was asked also says so. The stop always needs a confirmation of the person.
+- The watch only ever asks for pauses: the `pause` of one job, or of the job of every machine ("pause all", the command `stop-all`). It never asks for a stop, an emergency stop or a cancel. A pause is not an emergency stop, and every sentence that says one was asked also says so. "Pause all" always needs a confirmation of the person.
 - A machine is shown as stopped only when the server answers so for that machine; a stop that fails says that it may not have arrived.
 - Only the simulator of the server is used until a real connection has been decided and tested on its own; nothing here is tried on a real machine.
 

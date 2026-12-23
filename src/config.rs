@@ -29,7 +29,7 @@ pub struct Config {
     pub soft_hold_enabled: bool,
     /// Whether the soft hold needs a confirmation of the person. On by default.
     pub confirm_required: bool,
-    /// Whether the software stop of every machine may be asked at all. Off by default; when on it always needs a confirmation.
+    /// Whether "pause all" (the soft stop of every job) may be asked at all. Off by default; when on it always needs a confirmation.
     pub software_stop_enabled: bool,
     /// Where the answers come from: only `simulator` exists in this version.
     pub transport: String,

@@ -17,18 +17,18 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-65-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-71-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.1-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturità: impalcatura">
 </p>
 
 ---
 
-**Controllo di onestà - cosa funziona oggi:** una libreria Rust e un programma a riga di comando (`eh3d-watch`) con 65 test che girano su un computer: mostra lo stato delle macchine e può chiedere una sospensione morbida di un lavoro, ma solo contro un simulatore del server. Non è mai stato eseguito su un orologio, contro un server reale né su una macchina, e non esiste ancora un'applicazione per orologio. Può anche chiedere al server di fermare tutte le macchine via software, anche questo solo contro il simulatore.
+**Controllo di onestà - cosa funziona oggi:** una libreria Rust e un programma a riga di comando (`eh3d-watch`) con 71 test che girano su un computer: mostra lo stato delle macchine e può chiedere una sospensione morbida di un lavoro, ma solo contro un simulatore del server. Non è mai stato eseguito su un orologio, contro un server reale né su una macchina, e non esiste ancora un'applicazione per orologio. Può anche chiedere al server di mettere in pausa il lavoro di tutte le macchine («metti tutto in pausa»), anche questo solo contro il simulatore.
 
 ---
 
-> **Stato di sicurezza:** non è un sistema di sicurezza e non sostituisce l'arresto di emergenza della macchina. Una sospensione inviata da un orologio dipende dalla rete e dal server, può arrivare in ritardo ed è solo una richiesta di mettere in pausa un lavoro: la macchina può continuare a muoversi fino alla fine del foro o del percorso. La sospensione è disattivata di serie e chiede una conferma. L'arresto di tutte le macchine è un arresto via software, non un pulsante a fungo di emergenza: può fallire o arrivare in ritardo, quindi usa il pulsante della macchina. È disattivato di serie e chiede sempre una conferma.
+> **Stato di sicurezza:** non è un sistema di sicurezza e non sostituisce l'arresto di emergenza della macchina. Una sospensione inviata da un orologio dipende dalla rete e dal server, può arrivare in ritardo ed è solo una richiesta di mettere in pausa un lavoro: la macchina può continuare a muoversi fino alla fine del foro o del percorso. La sospensione è disattivata di serie e chiede una conferma. «Metti tutto in pausa» sospende solo i lavori: non è un arresto di emergenza e non sostituisce il pulsante di arresto fisico. Una macchina in pausa può avere il mandrino ancora in rotazione o i riscaldatori accesi, alcune macchine non si possono mettere in pausa e l'ordine può fallire o arrivare in ritardo. È disattivato di serie e chiede sempre una conferma.
 
 ## 📋 In breve
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versione | `0.0.1` |
 | Maturità | Impalcatura |
-| Test | 65 |
+| Test | 71 |
 | Tecnologie | Rust |
 | Su hardware reale | No: solo contro un simulatore |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Area | Stato | Cosa significa qui |
 |---|---|---|
 | Software | 🟡 | Libreria e riga di comando contro un simulatore; nessuna applicazione per orologio. |
-| Test | 🟡 | 65 test superati (`cargo test`) contro il simulatore, con risposte danneggiate e ogni rifiuto del server. |
+| Test | 🟡 | 71 test superati (`cargo test`) contro il simulatore, con risposte danneggiate e ogni rifiuto del server. |
 | Uso reale | 🔴 | Mai eseguito su un orologio, contro un server reale né su una macchina. |
 | Documentazione | 🟡 | README in otto lingue, ambito, requisiti, stato, politica di sicurezza e registro delle modifiche. |
 
@@ -59,7 +59,7 @@ Un programma volutamente piccolo. Si usa solo il simulatore del server:
 
 * Mostra lo stato delle macchine dell'officina, una breve riga ciascuna, come lo riporta la flotta di EH3D-SERVER (`eh3d-watch status`).
 * Chiede al server di sospendere il lavoro di una macchina (`eh3d-watch hold MACCHINA --yes`). È disattivato di serie (`soft_hold_enabled = 0` nelle impostazioni), chiede una conferma e non invia mai un arresto né un arresto di emergenza.
-* Chiede al server di fermare tutte le macchine via software (`eh3d-watch stop-all --yes`). È disattivato di serie (`software_stop_enabled = 0`), chiede sempre `--yes` e mostra com'è finita ogni macchina, prima quelle non confermate. **Non è un arresto di emergenza hardware.**
+* «Metti tutto in pausa»: chiede al server di mettere in pausa il lavoro di tutte le macchine (`eh3d-watch stop-all --yes`). È disattivato di serie (`software_stop_enabled = 0`), chiede sempre `--yes`, non annulla mai un lavoro né chiede un arresto, non invia nulla a una macchina che non si può mettere in pausa e mostra com'è finita ogni macchina, prima quelle non confermate. **Non è un arresto di emergenza e non sostituisce il pulsante di arresto fisico.**
 
 Non si collega né a un server reale né a una macchina reale. Ogni frase è in otto lingue e ogni valore regolabile è in `watch.default.cfg`.
 
@@ -77,7 +77,7 @@ La riga di comando interroga la logica dell'orologio, alla quale in questa versi
 
 ## 🚀 Avvio rapido
 
-Servono una toolchain Rust (la versione è in `rust-toolchain.toml`) e Python 3.10 o successivo per i controlli del repository. Tutto funziona contro il simulatore; gli ultimi due comandi vengono rifiutati perché la sospensione e l'arresto software sono disattivati di serie.
+Servono una toolchain Rust (la versione è in `rust-toolchain.toml`) e Python 3.10 o successivo per i controlli del repository. Tutto funziona contro il simulatore; gli ultimi due comandi vengono rifiutati perché la sospensione e «metti tutto in pausa» sono disattivati di serie.
 
 ```bash
 cargo build --release
@@ -88,7 +88,7 @@ cargo run -- stop-all --yes
 
 ## 🧪 Test
 
-`cargo test` esegue 65 test su un computer, contro il simulatore. La CI controlla il formato, esegue clippy con gli avvisi come errori e i test su Linux e Windows, oltre ai controlli del repository e delle sue immagini.
+`cargo test` esegue 71 test su un computer, contro il simulatore. La CI controlla il formato, esegue clippy con gli avvisi come errori e i test su Linux e Windows, oltre ai controlli del repository e delle sue immagini.
 
 ```bash
 cargo test
@@ -112,7 +112,7 @@ La versione è in `Cargo.toml` e in `eh3d.project.json`, e ogni versione ha la s
 EH3D-WATCH/
 ├── src/
 │   ├── cli.rs main.rs                           la riga di comando
-│   ├── watch.rs fleet.rs stop.rs                schermo, sospensione morbida, arresto software e flotta
+│   ├── watch.rs fleet.rs stop.rs                schermo, sospensione morbida, pausa di tutto e flotta
 │   ├── sim.rs transport.rs                      simulatore del server e come viene interrogato
 │   ├── config.rs lang.rs error.rs               impostazioni, otto lingue e codici di errore
 │   └── lib.rs                                   la radice della libreria

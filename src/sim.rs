@@ -4,9 +4,10 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The simulator of the server: the answers of `GET /api/v1/fleet`, `POST /api/v1/jobs/{id}/pause` and `POST /api/v1/stop-all`, with the failures a watch meets (no link, no login, a
-//! viewer that may not hold a job but may stop, a job that cannot be held, an answer that is not JSON, a stop that not every machine confirms). It makes no connection and moves no
-//! machine; it is the only thing the watch can talk to in this version.
+//! The simulator of the server: the answers of the lists of machines (`GET /api/v1/fleet`, `/api/v1/work/machines`, `/api/v1/printers`, `/api/v1/pnp/nodes`), of a job of the
+//! queue and of the pauses, with the failures a watch meets (no link, no login, a viewer that may not pause, a job that cannot be held, an answer that is not JSON, a pause of
+//! everything that not every machine takes). It has no stop and no cancel to offer. It makes no connection and moves no machine; it is the only thing the watch can talk to in
+//! this version.
 
 use crate::error::WatchError;
 use crate::transport::{Response, Transport};
@@ -33,13 +34,15 @@ pub enum Scenario {
     Conflict,
     /// The answer of the fleet is not JSON.
     Garbage,
-    /// One machine runs a job; a stop of every machine is not confirmed by all of them.
+    /// Jobs run; a pause of everything is not taken by every machine, and some have no pause at all.
     StopPartial,
+    /// A Bambu printer whose print order the server takes.
+    Bambu,
 }
 
 impl Scenario {
     /// Every scenario, in the order they are listed.
-    pub const ALL: [Scenario; 10] = [
+    pub const ALL: [Scenario; 11] = [
         Scenario::Idle,
         Scenario::Busy,
         Scenario::Waiting,
@@ -50,6 +53,7 @@ impl Scenario {
         Scenario::Conflict,
         Scenario::Garbage,
         Scenario::StopPartial,
+        Scenario::Bambu,
     ];
 
     /// The name used on the command line and in the settings.
@@ -65,6 +69,7 @@ impl Scenario {
             Scenario::Conflict => "conflict",
             Scenario::Garbage => "garbage",
             Scenario::StopPartial => "stop_partial",
+            Scenario::Bambu => "bambu",
         }
     }
 
@@ -78,15 +83,19 @@ impl Scenario {
 pub const JOB_ID: &str = "job-1";
 /// The identifier of the machine that has it.
 pub const MACHINE_ID: &str = "bench-router";
+/// The identifier of the job of the work queue on the simulated CNC.
+pub const WORK_JOB_ID: &str = "work-cnc";
 
 /// The simulator. It remembers every request, so a test can say what was asked and what never was.
 #[derive(Debug, Clone)]
 pub struct Simulator {
     scenario: Scenario,
     held: bool,
-    stopped: bool,
+    cnc_held: bool,
     /// Every request made, as `(method, path)`.
     pub requests: Vec<(String, String)>,
+    /// The body of every request that had one.
+    pub bodies: Vec<String>,
 }
 
 fn reply(status: u16, body: &Value) -> Result<Response, WatchError> {
@@ -102,14 +111,14 @@ impl Simulator {
         Simulator {
             scenario,
             held: scenario == Scenario::Held,
-            stopped: false,
+            cnc_held: scenario == Scenario::Held,
             requests: Vec::new(),
+            bodies: Vec::new(),
         }
     }
 
     fn fleet(&self) -> Value {
         let (state, job) = match self.scenario {
-            _ if self.stopped => ("idle", Value::Null),
             Scenario::Idle => ("idle", Value::Null),
             Scenario::Waiting => (
                 "waiting",
@@ -136,40 +145,35 @@ impl Simulator {
         })
     }
 
-    fn stop_all(&mut self) -> Result<Response, WatchError> {
-        if self.scenario == Scenario::Garbage {
-            return Ok(Response {
-                status: 200,
-                body: "<html>not the server</html>".to_string(),
-            });
-        }
-        let one = |id: &str, name: &str, outcome: &str| json!({"id": id, "name": name, "outcome": outcome});
-        let machines = match self.scenario {
-            Scenario::StopPartial => vec![
-                one(MACHINE_ID, "Bench router", "not_reached"),
-                one("bench-printer", "Bench printer", "stopped"),
-                one("shop-printer", "Shop printer", "refused"),
-            ],
-            Scenario::Idle => vec![
-                one(MACHINE_ID, "Bench router", "idle"),
-                one("bench-printer", "Bench printer", "idle"),
-            ],
-            _ => {
-                self.stopped = true;
-                vec![
-                    one(MACHINE_ID, "Bench router", "stopped"),
-                    one("bench-printer", "Bench printer", "idle"),
-                ]
-            }
+    fn work_machines(&self) -> Value {
+        let job = if self.scenario == Scenario::Idle {
+            Value::Null
+        } else {
+            json!(WORK_JOB_ID)
         };
-        reply(
-            200,
-            &json!({
-                "hardware_emergency_stop": false,
-                "needs_attention": self.scenario == Scenario::StopPartial,
-                "machines": machines,
-            }),
-        )
+        let laser_job = if self.scenario == Scenario::StopPartial {
+            json!("work-laser")
+        } else {
+            Value::Null
+        };
+        let mut machines = vec![
+            json!({"id": MACHINE_ID, "name": "Bench router", "plugin": "bungard", "job": null, "capabilities": {"pause": "all"}}),
+            json!({"id": "bench-cnc", "name": "Bench CNC", "plugin": "cnc", "job": job, "capabilities": {"pause": "all"}}),
+            json!({"id": "bench-laser", "name": "Bench laser", "plugin": "laser", "job": laser_job, "capabilities": {"pause": "all"}}),
+        ];
+        if matches!(self.scenario, Scenario::StopPartial | Scenario::Bambu) {
+            let open = if self.scenario == Scenario::Bambu {
+                json!(["print_control"])
+            } else {
+                json!([])
+            };
+            machines.push(json!({"id": "shop-bambu", "name": "Shop Bambu", "plugin": "bambu", "job": null, "capabilities": {"pause": "none"}, "detail": {"open_groups": open}}));
+        }
+        json!({ "machines": machines })
+    }
+
+    fn cnc_job(&self) -> Value {
+        json!({"id": WORK_JOB_ID, "state": if self.cnc_held { "paused" } else { "running" }})
     }
 
     fn common(&self) -> Option<Result<Response, WatchError>> {
@@ -192,16 +196,32 @@ impl Transport for Simulator {
         if let Some(answer) = self.common() {
             return answer;
         }
-        if path != "/api/v1/fleet" {
-            return reply(404, &json!({"error": "not_found"}));
-        }
         if self.scenario == Scenario::Garbage {
             return Ok(Response {
                 status: 200,
                 body: "<html>not the server</html>".to_string(),
             });
         }
-        reply(200, &self.fleet())
+        let partial = self.scenario == Scenario::StopPartial;
+        match path {
+            "/api/v1/fleet" => reply(200, &self.fleet()),
+            "/api/v1/work/machines" => reply(200, &self.work_machines()),
+            "/api/v1/work/jobs/work-cnc" => reply(200, &self.cnc_job()),
+            "/api/v1/work/jobs/work-laser" => {
+                reply(200, &json!({"id": "work-laser", "state": "running"}))
+            }
+            "/api/v1/printers" if partial => reply(
+                200,
+                &json!({"printers": [{"id": "shop-printer", "name": "Shop printer", "enabled": true}]}),
+            ),
+            "/api/v1/printers" => reply(200, &json!({"printers": []})),
+            "/api/v1/pnp/nodes" if partial => reply(
+                200,
+                &json!({"nodes": [{"id": "head-node", "name": "Head node", "enabled": true}]}),
+            ),
+            "/api/v1/pnp/nodes" => reply(501, &json!({"error": "pnp_nodes_off"})),
+            _ => reply(404, &json!({"error": "not_found"})),
+        }
     }
 
     fn post(&mut self, path: &str) -> Result<Response, WatchError> {
@@ -209,25 +229,49 @@ impl Transport for Simulator {
         if let Some(answer) = self.common() {
             return answer;
         }
-        if path == "/api/v1/stop-all" {
-            return self.stop_all();
+        if self.scenario == Scenario::Viewer {
+            return reply(403, &json!({"error": "forbidden"}));
+        }
+        let cnc = format!("/api/v1/work/jobs/{WORK_JOB_ID}/pause");
+        if path == cnc {
+            if self.cnc_held || self.scenario == Scenario::Idle {
+                return reply(409, &json!({"error": "not_in_state"}));
+            }
+            self.cnc_held = true;
+            return reply(200, &self.cnc_job());
+        }
+        if path == "/api/v1/work/jobs/work-laser/pause" {
+            return reply(409, &json!({"error": "not_in_state"}));
         }
         if path != format!("/api/v1/jobs/{JOB_ID}/pause") {
             return reply(404, &json!({"error": "not_found"}));
         }
         match self.scenario {
-            Scenario::Viewer => reply(403, &json!({"error": "forbidden"})),
+            Scenario::StopPartial => {
+                Err(WatchError::Link("the simulated link dropped".to_string()))
+            }
             Scenario::Conflict | Scenario::Held | Scenario::Idle => {
                 reply(409, &json!({"error": "not_in_state"}))
             }
             _ => {
                 self.held = true;
-                reply(
-                    200,
-                    &json!({"id": JOB_ID, "state": "running", "pause": {"reason": "operator"}}),
-                )
+                reply(200, &json!({"ok": true}))
             }
         }
+    }
+
+    fn post_json(&mut self, path: &str, body: &str) -> Result<Response, WatchError> {
+        self.requests.push(("POST".to_string(), path.to_string()));
+        self.bodies.push(body.to_string());
+        if let Some(answer) = self.common() {
+            return answer;
+        }
+        if self.scenario == Scenario::Bambu
+            && path == "/api/v1/work/machines/shop-bambu/bambu/print"
+        {
+            return reply(200, &json!({"sent": true, "evidence": "simulator"}));
+        }
+        reply(404, &json!({"error": "not_found"}))
     }
 }
 

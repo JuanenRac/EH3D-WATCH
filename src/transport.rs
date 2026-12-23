@@ -4,7 +4,7 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The way the watch talks to the server, as a trait: the program only knows two requests, and in this version the only thing behind them is the simulator of the server.
+//! The way the watch talks to the server, as a trait: the program only reads lists and asks for pauses, and in this version the only thing behind them is the simulator of the server.
 
 use crate::error::WatchError;
 
@@ -17,10 +17,12 @@ pub struct Response {
     pub body: String,
 }
 
-/// The two requests the watch makes. A failure of the link is an `Err`; a refusal of the server is an `Ok` with its status.
+/// The requests the watch makes. A failure of the link is an `Err`; a refusal of the server is an `Ok` with its status.
 pub trait Transport {
     /// `GET path`, with the login of the watch.
     fn get(&mut self, path: &str) -> Result<Response, WatchError>;
     /// `POST path` with no body, with the login of the watch.
     fn post(&mut self, path: &str) -> Result<Response, WatchError>;
+    /// `POST path` with a JSON body, with the login of the watch (the print order of a Bambu printer wants one).
+    fn post_json(&mut self, path: &str, body: &str) -> Result<Response, WatchError>;
 }

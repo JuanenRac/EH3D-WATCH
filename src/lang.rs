@@ -107,37 +107,41 @@ pub enum Msg {
     ErrorUnreadable,
     /// The machine is not in the answer.
     ErrorUnknownMachine,
-    /// The software stop was asked and the server answered.
+    /// Pause all was asked and the server answered.
     StopSent,
-    /// Some machine of a stop is not confirmed.
+    /// Some machine of a pause of everything is not confirmed.
     StopCheck,
-    /// A stop has no report: it may not have arrived.
+    /// A pause of everything has no report: it may not have arrived.
     StopUnsure,
-    /// The software stop is switched off in the settings.
+    /// Pause all is switched off in the settings.
     StopDisabled,
-    /// The software stop needs a confirmation.
+    /// Pause all needs a confirmation.
     StopNotConfirmed,
-    /// Outcome of a stop: the machine stands.
-    OutStopped,
-    /// Outcome of a stop: there was no job.
+    /// Outcome: the job is paused.
+    OutPaused,
+    /// Outcome: the job was paused already.
+    OutAlready,
+    /// Outcome: there was no job.
     OutIdle,
-    /// Outcome of a stop: asked and not confirmed.
+    /// Outcome: asked and not confirmed.
     OutAsked,
-    /// Outcome of a stop: the order did not arrive.
-    OutNotReached,
-    /// Outcome of a stop: the server cannot stop it.
+    /// Outcome: the server has no pause for it.
+    OutNoPause,
+    /// Outcome: the server refused the pause.
     OutRefused,
-    /// Outcome of a stop: it failed in the server.
-    OutFailed,
-    /// Outcome of a stop: no answer in time.
-    OutNoAnswer,
-    /// Outcome of a stop: a word this version does not know.
-    OutUnknown,
+    /// Outcome: the order did not arrive.
+    OutNotReached,
+    /// What a paused machine may still do.
+    StopStillOn,
+    /// Nothing was sent to the machines with no pause.
+    StopNothingSent,
+    /// A list of machines could not be read.
+    StopUnread,
 }
 
 impl Msg {
     /// Every sentence.
-    pub const ALL: [Msg; 30] = [
+    pub const ALL: [Msg; 32] = [
         Msg::Simulator,
         Msg::NoMachines,
         Msg::StateIdle,
@@ -160,14 +164,16 @@ impl Msg {
         Msg::StopUnsure,
         Msg::StopDisabled,
         Msg::StopNotConfirmed,
-        Msg::OutStopped,
+        Msg::OutPaused,
+        Msg::OutAlready,
         Msg::OutIdle,
         Msg::OutAsked,
-        Msg::OutNotReached,
+        Msg::OutNoPause,
         Msg::OutRefused,
-        Msg::OutFailed,
-        Msg::OutNoAnswer,
-        Msg::OutUnknown,
+        Msg::OutNotReached,
+        Msg::StopStillOn,
+        Msg::StopNothingSent,
+        Msg::StopUnread,
     ];
 
     /// The eight texts, in the order of [`Lang::ALL`].
@@ -344,64 +350,74 @@ impl Msg {
                 "Essa máquina não existe.",
             ],
             Msg::StopSent => [
-                "Stop asked by software. This is not an emergency stop.",
-                "Parada pedida por software. No es una parada de emergencia.",
-                "Stopp per Software angefragt. Das ist kein Nothalt.",
-                "Arrêt demandé par logiciel. Ce n'est pas un arrêt d'urgence.",
-                "Arresto richiesto via software. Non è un arresto di emergenza.",
-                "ソフトウェアで停止を依頼しました。非常停止ではありません。",
-                "已通过软件请求停止。这不是紧急停止。",
-                "Paragem pedida por software. Não é uma paragem de emergência.",
+                "Pause all asked. This is not an emergency stop and never replaces the stop button.",
+                "Pausa de todo pedida. No es una parada de emergencia y no sustituye al pulsador físico.",
+                "Alles pausieren angefragt. Das ist kein Nothalt und ersetzt nie die Stopptaste.",
+                "Pause générale demandée. Ce n'est pas un arrêt d'urgence et ne remplace jamais le bouton d'arrêt.",
+                "Pausa di tutto richiesta. Non è un arresto di emergenza e non sostituisce mai il pulsante di arresto.",
+                "すべての一時停止を依頼しました。非常停止ではなく、停止ボタンの代わりにはなりません。",
+                "已请求全部暂停。这不是紧急停止，绝不能代替停止按钮。",
+                "Pausa geral pedida. Não é uma paragem de emergência e nunca substitui o botão de paragem.",
             ],
             Msg::StopCheck => [
-                "Not every machine is confirmed. Look at them and use their stop buttons.",
-                "No todas las máquinas están confirmadas. Míralas y usa sus botones de parada.",
-                "Nicht alle Maschinen sind bestätigt. Sehen Sie nach und nutzen Sie ihre Stopptasten.",
-                "Toutes les machines ne sont pas confirmées. Allez les voir et utilisez leurs boutons d'arrêt.",
-                "Non tutte le macchine sono confermate. Controllale e usa i loro pulsanti di arresto.",
-                "停止を確認できない機械があります。現物を確認し、停止ボタンを使ってください。",
-                "并非所有机器都已确认停止。请查看机器并使用其停止按钮。",
-                "Nem todas as máquinas estão confirmadas. Verifique-as e use os botões de paragem.",
+                "Not every machine is confirmed paused. Look at them and use their stop buttons.",
+                "No todas las máquinas están confirmadas en pausa. Míralas y usa sus botones de parada.",
+                "Nicht alle Maschinen sind bestätigt angehalten. Sehen Sie nach und nutzen Sie ihre Stopptasten.",
+                "La pause n'est pas confirmée sur toutes les machines. Allez les voir et utilisez leurs boutons d'arrêt.",
+                "Non tutte le macchine sono confermate in pausa. Controllale e usa i loro pulsanti di arresto.",
+                "一時停止を確認できない機械があります。現物を確認し、停止ボタンを使ってください。",
+                "并非所有机器都已确认暂停。请查看机器并使用其停止按钮。",
+                "Nem todas as máquinas estão confirmadas em pausa. Verifique-as e use os botões de paragem.",
             ],
             Msg::StopUnsure => [
-                "The stop may not have arrived. Use the stop button of each machine.",
-                "Puede que la parada no haya llegado. Usa el botón de parada de cada máquina.",
-                "Der Stopp ist vielleicht nicht angekommen. Nutzen Sie die Stopptaste jeder Maschine.",
-                "L'arrêt n'est peut-être pas arrivé. Utilisez le bouton d'arrêt de chaque machine.",
-                "L'arresto potrebbe non essere arrivato. Usa il pulsante di arresto di ogni macchina.",
-                "停止の指示が届いていない可能性があります。各機械の停止ボタンを使ってください。",
-                "停止指令可能未送达。请使用每台机器的停止按钮。",
-                "A paragem pode não ter chegado. Use o botão de paragem de cada máquina.",
+                "The pause may not have arrived. Use the stop button of each machine.",
+                "Puede que la pausa no haya llegado. Usa el botón de parada de cada máquina.",
+                "Die Pause ist vielleicht nicht angekommen. Nutzen Sie die Stopptaste jeder Maschine.",
+                "La pause n'est peut-être pas arrivée. Utilisez le bouton d'arrêt de chaque machine.",
+                "La pausa potrebbe non essere arrivata. Usa il pulsante di arresto di ogni macchina.",
+                "一時停止の指示が届いていない可能性があります。各機械の停止ボタンを使ってください。",
+                "暂停指令可能未送达。请使用每台机器的停止按钮。",
+                "A pausa pode não ter chegado. Use o botão de paragem de cada máquina.",
             ],
             Msg::StopDisabled => [
-                "The software stop is off in the settings.",
-                "La parada por software está desactivada en los ajustes.",
-                "Der Software-Stopp ist in den Einstellungen ausgeschaltet.",
-                "L'arrêt logiciel est désactivé dans les réglages.",
-                "L'arresto software è disattivato nelle impostazioni.",
-                "ソフトウェア停止は設定で無効になっています。",
-                "设置中已关闭软件停止。",
-                "A paragem por software está desativada nas definições.",
+                "Pause all is off in the settings.",
+                "La pausa de todo está desactivada en los ajustes.",
+                "Alles pausieren ist in den Einstellungen ausgeschaltet.",
+                "La pause générale est désactivée dans les réglages.",
+                "La pausa di tutto è disattivata nelle impostazioni.",
+                "すべて一時停止は設定で無効になっています。",
+                "设置中已关闭全部暂停。",
+                "A pausa geral está desativada nas definições.",
             ],
             Msg::StopNotConfirmed => [
-                "Confirm with --yes to stop EVERY machine by software. This is not an emergency stop; a machine may stay locked until an administrator releases it.",
-                "Confirma con --yes para parar TODAS las máquinas por software. No es una parada de emergencia; una máquina puede quedar bloqueada hasta que un administrador la libere.",
-                "Bestätigen Sie mit --yes, um ALLE Maschinen per Software zu stoppen. Das ist kein Nothalt; eine Maschine kann gesperrt bleiben, bis ein Administrator sie freigibt.",
-                "Confirmez avec --yes pour arrêter TOUTES les machines par logiciel. Ce n'est pas un arrêt d'urgence ; une machine peut rester verrouillée jusqu'à ce qu'un administrateur la libère.",
-                "Conferma con --yes per fermare TUTTE le macchine via software. Non è un arresto di emergenza; una macchina può restare bloccata finché un amministratore non la sblocca.",
-                "すべての機械をソフトウェアで停止するには --yes で確認してください。非常停止ではありません。管理者が解除するまで機械がロックされることがあります。",
-                "请用 --yes 确认通过软件停止所有机器。这不是紧急停止；机器可能保持锁定，直到管理员解除。",
-                "Confirme com --yes para parar TODAS as máquinas por software. Não é uma paragem de emergência; uma máquina pode ficar bloqueada até um administrador a libertar.",
+                "Confirm with --yes to pause the jobs of EVERY machine. This is not an emergency stop and never replaces the stop button.",
+                "Confirma con --yes para pausar los trabajos de TODAS las máquinas. No es una parada de emergencia y no sustituye al pulsador físico.",
+                "Bestätigen Sie mit --yes, um die Aufträge ALLER Maschinen zu pausieren. Das ist kein Nothalt und ersetzt nie die Stopptaste.",
+                "Confirmez avec --yes pour mettre en pause les travaux de TOUTES les machines. Ce n'est pas un arrêt d'urgence et ne remplace jamais le bouton d'arrêt.",
+                "Conferma con --yes per mettere in pausa i lavori di TUTTE le macchine. Non è un arresto di emergenza e non sostituisce mai il pulsante di arresto.",
+                "すべての機械のジョブを一時停止するには --yes で確認してください。非常停止ではなく、停止ボタンの代わりにはなりません。",
+                "请用 --yes 确认暂停所有机器的任务。这不是紧急停止，绝不能代替停止按钮。",
+                "Confirme com --yes para pausar os trabalhos de TODAS as máquinas. Não é uma paragem de emergência e nunca substitui o botão de paragem.",
             ],
-            Msg::OutStopped => [
-                "stopped",
-                "parada",
-                "gestoppt",
-                "arrêtée",
-                "ferma",
-                "停止",
-                "已停止",
-                "parada",
+            Msg::OutPaused => [
+                "paused",
+                "en pausa",
+                "pausiert",
+                "en pause",
+                "in pausa",
+                "一時停止中",
+                "已暂停",
+                "em pausa",
+            ],
+            Msg::OutAlready => [
+                "already paused",
+                "ya en pausa",
+                "schon pausiert",
+                "déjà en pause",
+                "già in pausa",
+                "停止済み",
+                "早已暂停",
+                "já em pausa",
             ],
             Msg::OutIdle => [
                 "no job",
@@ -414,14 +430,34 @@ impl Msg {
                 "sem trabalho",
             ],
             Msg::OutAsked => [
-                "unconfirmed",
-                "sin confirmar",
-                "unbestätigt",
-                "non confirmé",
-                "non confermato",
-                "未確認",
-                "未确认",
-                "por confirmar",
+                "pause asked",
+                "pausa pedida",
+                "Pause angefragt",
+                "pause demandée",
+                "pausa richiesta",
+                "依頼済み",
+                "已请求暂停",
+                "pausa pedida",
+            ],
+            Msg::OutNoPause => [
+                "cannot pause",
+                "sin pausa",
+                "nicht pausierbar",
+                "pas de pause",
+                "senza pausa",
+                "一時停止不可",
+                "无法暂停",
+                "não dá pausar",
+            ],
+            Msg::OutRefused => [
+                "refused",
+                "rechazada",
+                "abgelehnt",
+                "refusé",
+                "rifiutata",
+                "拒否",
+                "被拒绝",
+                "recusada",
             ],
             Msg::OutNotReached => [
                 "not reached",
@@ -433,45 +469,35 @@ impl Msg {
                 "无法送达",
                 "não alcançada",
             ],
-            Msg::OutRefused => [
-                "cannot stop",
-                "no se puede",
-                "nicht stoppbar",
-                "non arrêtable",
-                "non fermabile",
-                "停止不可",
-                "无法停止",
-                "não dá parar",
+            Msg::StopStillOn => [
+                "A paused machine may move on to the end of a hole or path, with its spindle turning or heaters on.",
+                "Una máquina en pausa puede seguir hasta el final de un agujero o trayecto, con el husillo girando o los calentadores encendidos.",
+                "Eine pausierte Maschine kann bis zum Ende einer Bohrung oder eines Wegs weiterfahren, mit laufender Spindel oder heißen Heizern.",
+                "Une machine en pause peut continuer jusqu'à la fin d'un trou ou d'un trajet, broche en rotation ou chauffes actives.",
+                "Una macchina in pausa può proseguire fino alla fine di un foro o percorso, con il mandrino in rotazione o i riscaldatori accesi.",
+                "一時停止中の機械は、穴や経路の終わりまで動くことがあり、主軸が回転したままやヒーターがオンのままのことがあります。",
+                "暂停的机器可能会继续运动到当前孔或路径结束，主轴仍在转动或加热器仍在加热。",
+                "Uma máquina em pausa pode avançar até ao fim de um furo ou trajeto, com o fuso a rodar ou os aquecedores ligados.",
             ],
-            Msg::OutFailed => [
-                "failed",
-                "falló",
-                "Fehler",
-                "échec",
-                "errore",
-                "失敗",
-                "失败",
-                "falhou",
+            Msg::StopNothingSent => [
+                "Machines that cannot be paused were sent nothing.",
+                "A las máquinas sin pausa no se les ha enviado nada.",
+                "An nicht pausierbare Maschinen wurde nichts gesendet.",
+                "Rien n'a été envoyé aux machines sans pause.",
+                "Alle macchine senza pausa non è stato inviato nulla.",
+                "一時停止できない機械には何も送信していません。",
+                "未向无法暂停的机器发送任何指令。",
+                "Nada foi enviado às máquinas sem pausa.",
             ],
-            Msg::OutNoAnswer => [
-                "no answer",
-                "sin respuesta",
-                "keine Antwort",
-                "sans réponse",
-                "nessuna risposta",
-                "応答なし",
-                "无响应",
-                "sem resposta",
-            ],
-            Msg::OutUnknown => [
-                "unknown",
-                "desconocido",
-                "unbekannt",
-                "inconnu",
-                "sconosciuto",
-                "不明",
-                "未知",
-                "desconhecido",
+            Msg::StopUnread => [
+                "A list of machines could not be read. Look at all of them.",
+                "No se pudo leer una lista de máquinas. Míralas todas.",
+                "Eine Maschinenliste war nicht lesbar. Sehen Sie bei allen nach.",
+                "Une liste de machines n'a pas pu être lue. Vérifiez-les toutes.",
+                "Non è stato possibile leggere un elenco di macchine. Controllale tutte.",
+                "機械の一覧を読み取れませんでした。すべての機械を確認してください。",
+                "无法读取某个机器列表。请检查所有机器。",
+                "Não foi possível ler uma lista de máquinas. Verifique-as todas.",
             ],
         }
     }
