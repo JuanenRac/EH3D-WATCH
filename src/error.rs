@@ -32,6 +32,10 @@ pub enum WatchError {
     NotConfirmed,
     /// The machine is not in the answer of the server (`EH3D-WATCH-012`).
     UnknownMachine(String),
+    /// The software stop is switched off in the settings (`EH3D-WATCH-013`).
+    StopDisabled,
+    /// The software stop needs the person to confirm it (`EH3D-WATCH-014`).
+    StopNotConfirmed,
     /// A wrong use of the command line (`EH3D-WATCH-020`).
     Usage(String),
 }
@@ -48,6 +52,8 @@ impl WatchError {
             WatchError::HoldDisabled => "EH3D-WATCH-010",
             WatchError::NotConfirmed => "EH3D-WATCH-011",
             WatchError::UnknownMachine(_) => "EH3D-WATCH-012",
+            WatchError::StopDisabled => "EH3D-WATCH-013",
+            WatchError::StopNotConfirmed => "EH3D-WATCH-014",
             WatchError::Usage(_) => "EH3D-WATCH-020",
         }
     }
@@ -84,6 +90,13 @@ impl fmt::Display for WatchError {
                 write!(f, "the soft hold needs a confirmation (--yes)")
             }
             WatchError::UnknownMachine(id) => write!(f, "{id}: no such machine in the answer"),
+            WatchError::StopDisabled => write!(
+                f,
+                "the software stop is off; set software_stop_enabled = 1 in the settings to allow it"
+            ),
+            WatchError::StopNotConfirmed => {
+                write!(f, "the software stop needs a confirmation (--yes)")
+            }
         }
     }
 }
@@ -108,6 +121,8 @@ mod tests {
             WatchError::HoldDisabled,
             WatchError::NotConfirmed,
             WatchError::UnknownMachine("a".into()),
+            WatchError::StopDisabled,
+            WatchError::StopNotConfirmed,
             WatchError::Usage("a".into()),
         ];
         let mut codes: Vec<&str> = all.iter().map(WatchError::code).collect();

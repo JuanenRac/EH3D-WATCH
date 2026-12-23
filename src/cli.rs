@@ -16,15 +16,18 @@ use std::io::Write;
 use std::path::PathBuf;
 
 /// The help text.
-pub const USAGE: &str = "eh3d-watch: the state of the machines and a soft hold of a job, against a simulator of the server only
+pub const USAGE: &str = "eh3d-watch: the state of the machines, a soft hold of a job and a software stop, against a simulator of the server only
 
   eh3d-watch status [--scenario NAME] [--lang CODE] [--config FILE]
   eh3d-watch hold MACHINE [--yes] [--scenario NAME] [--lang CODE] [--config FILE]
+  eh3d-watch stop-all [--yes] [--scenario NAME] [--lang CODE] [--config FILE]
   eh3d-watch scenarios
   eh3d-watch settings
 
 status shows a line for each machine. hold asks the server to hold (pause) the job of a machine; it is off unless the settings switch it on
 (soft_hold_enabled = 1) and asks for --yes unless the settings say otherwise. It is not an emergency stop and never replaces the stop of the machine.
+stop-all asks the server to stop every machine by software; it is off unless the settings switch it on (software_stop_enabled = 1) and always asks for --yes.
+It is not a hardware emergency stop: it can fail or be late, so use the button of the machine. It ends with 1 unless every machine is stopped or idle.
 Only the simulator of the server exists in this version: nothing connects to a real server or machine.
 Languages: en, es, de, fr, it, ja, zh, pt.";
 
@@ -150,6 +153,28 @@ fn run_inner(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> Resul
                     Ok(0)
                 }
                 Err(e) => Ok(fail(Some(&watch), &e, err)),
+            }
+        }
+        "stop-all" => {
+            let o = options(rest)?;
+            if !o.rest.is_empty() {
+                return Err(WatchError::Usage("stop-all takes no argument".to_string()));
+            }
+            let (mut watch, _) = setup(&o)?;
+            match watch.stop_all(o.yes) {
+                Ok(report) => {
+                    for line in watch.stop_screen(&report) {
+                        let _ = writeln!(out, "{line}");
+                    }
+                    Ok(i32::from(report.needs_attention))
+                }
+                Err(e) => {
+                    let code = fail(Some(&watch), &e, err);
+                    if let Some(text) = watch.stop_unsure_text(&e) {
+                        let _ = writeln!(err, "{text}");
+                    }
+                    Ok(code)
+                }
             }
         }
         other => Err(WatchError::Usage(format!(
@@ -305,6 +330,43 @@ mod tests {
         ]);
         assert_eq!(code, 0);
         assert!(out.contains("Nothing to hold"));
+    }
+
+    #[test]
+    fn the_stop_is_refused_by_default_and_needs_the_settings_and_the_confirmation() {
+        let (code, out, err) = go(&["stop-all", "--yes"]);
+        assert_eq!((code, out.as_str()), (1, ""));
+        assert!(err.contains("EH3D-WATCH-013"));
+        let on = settings("stop.cfg", "[stop]\nsoftware_stop_enabled = 1\n");
+        let (code, out, err) = go(&["stop-all", "--config", &on]);
+        assert_eq!((code, out.as_str()), (1, ""));
+        assert!(err.contains("EH3D-WATCH-014") && err.contains("not an emergency stop"));
+        let (code, out, err) = go(&["stop-all", "--yes", "--config", &on]);
+        assert_eq!((code, err.as_str()), (0, ""));
+        assert!(out.contains("not an emergency stop") && out.contains("stopped: Bench router"));
+        let (code, _, _) = go(&["stop-all", "extra", "--config", &on]);
+        assert_eq!(code, 2);
+    }
+
+    #[test]
+    fn a_stop_that_is_not_confirmed_by_every_machine_or_fails_ends_with_1() {
+        let on = settings("stop2.cfg", "[stop]\nsoftware_stop_enabled = 1\n");
+        let (code, out, _) = go(&[
+            "stop-all",
+            "--yes",
+            "--scenario",
+            "stop_partial",
+            "--config",
+            &on,
+        ]);
+        assert_eq!(code, 1);
+        assert!(out.contains("not reached"), "{out}");
+        for scenario in ["offline", "no_login", "garbage"] {
+            let (code, out, err) =
+                go(&["stop-all", "--yes", "--scenario", scenario, "--config", &on]);
+            assert_eq!((code, out.as_str()), (1, ""), "{scenario}");
+            assert!(err.contains("may not have arrived"), "{err}");
+        }
     }
 
     #[test]

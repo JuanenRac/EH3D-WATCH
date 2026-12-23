@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **A software stop of every machine, against the simulator only:** `eh3d-watch stop-all --yes` asks the server to stop every machine (`POST /api/v1/stop-all`). **It is a stop by software, not a hardware emergency stop:** it can fail or arrive late, and the button of the machine is the one to trust. It is off unless the settings say `software_stop_enabled = 1` and it always needs `--yes`; no setting removes the confirmation. The answer is shown machine by machine, the ones that are not confirmed first and each line starting with the outcome; a machine is only shown as stopped or without a job when the server says so, the command ends with 1 otherwise, and a failed stop says that it may not have arrived. Every new sentence is in the eight languages, the simulator gains the scenario `stop_partial` and the errors `EH3D-WATCH-013` and `EH3D-WATCH-014` are new. Nothing was tried on a watch, on a real server or on a machine.
+
 ## [0.0.1] - First version: a minimal app against a simulator of the server
 
 ### Added

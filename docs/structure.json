@@ -44,18 +44,18 @@
           "tree_name": "cli.rs main.rs"
         },
         {
-          "name": "watch.rs  fleet.rs",
+          "name": "watch.rs  fleet.rs  stop.rs",
           "desc": {
-            "en": "screen lines, soft hold and the reading of the fleet",
-            "es": "líneas de pantalla, pausa suave y lectura de la flota",
-            "de": "Bildschirmzeilen, sanfter Halt und Lesen der Flotte",
-            "fr": "lignes d'écran, suspension douce et lecture de la flotte",
-            "it": "righe dello schermo, sospensione morbida e lettura della flotta",
-            "ja": "画面の行、ソフト一時停止、機械一覧の読み取り",
-            "zh": "屏幕文字行、软暂停和机群读取",
-            "pt": "linhas do ecrã, pausa suave e leitura da frota"
+            "en": "screen, soft hold, software stop and fleet reading",
+            "es": "pantalla, pausa suave, parada por software y lectura de la flota",
+            "de": "Bildschirm, sanfter Halt, Software-Stopp und Lesen der Flotte",
+            "fr": "écran, suspension douce, arrêt logiciel et lecture de la flotte",
+            "it": "schermo, sospensione morbida, arresto software e flotta",
+            "ja": "画面、ソフト一時停止、ソフトウェア停止、機械一覧の読み取り",
+            "zh": "屏幕、软暂停、软件停止和机群读取",
+            "pt": "ecrã, pausa suave, paragem por software e leitura da frota"
           },
-          "tree_name": "watch.rs fleet.rs"
+          "tree_name": "watch.rs fleet.rs stop.rs"
         },
         {
           "name": "sim.rs  transport.rs",

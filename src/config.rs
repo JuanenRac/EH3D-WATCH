@@ -29,6 +29,8 @@ pub struct Config {
     pub soft_hold_enabled: bool,
     /// Whether the soft hold needs a confirmation of the person. On by default.
     pub confirm_required: bool,
+    /// Whether the software stop of every machine may be asked at all. Off by default; when on it always needs a confirmation.
+    pub software_stop_enabled: bool,
     /// Where the answers come from: only `simulator` exists in this version.
     pub transport: String,
     /// The scenario of the simulator when none is chosen.
@@ -43,6 +45,7 @@ impl Default for Config {
             max_body_bytes: 262_144,
             soft_hold_enabled: false,
             confirm_required: true,
+            software_stop_enabled: false,
             transport: "simulator".to_string(),
             scenario: "busy".to_string(),
         }
@@ -113,6 +116,9 @@ impl Config {
                 }
                 "hold.soft_hold_enabled" => config.soft_hold_enabled = flag(line, key, value)?,
                 "hold.confirm_required" => config.confirm_required = flag(line, key, value)?,
+                "stop.software_stop_enabled" => {
+                    config.software_stop_enabled = flag(line, key, value)?;
+                }
                 "server.transport" => {
                     if value != "simulator" {
                         return Err(WatchError::OnlySimulator(format!(
@@ -167,6 +173,7 @@ mod tests {
         let c = Config::default();
         assert!(!c.soft_hold_enabled);
         assert!(c.confirm_required);
+        assert!(!c.software_stop_enabled);
         assert_eq!(c.transport, "simulator");
     }
 

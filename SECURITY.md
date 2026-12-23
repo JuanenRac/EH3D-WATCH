@@ -1,6 +1,6 @@
 # Security policy
 
-EH3D-WATCH is early code: a library and a command line that show the state of the machines and can ask for a soft hold of a job, against a simulator of the server only. It has never run on a watch, against a real server or on a machine, and it keeps no login, token or password. It is not a safety system and does not replace the emergency stop of the machine.
+EH3D-WATCH is early code: a library and a command line that show the state of the machines and can ask for a soft hold of a job or for a stop of every machine by software (both off by default and confirmed), against a simulator of the server only. It has never run on a watch, against a real server or on a machine, and it keeps no login, token or password. It is not a safety system and does not replace the emergency stop of the machine.
 
 ## Reporting a problem
 

@@ -17,18 +17,18 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-54-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-65-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.1-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="成熟度：脚手架">
 </p>
 
 ---
 
-**诚实检查 - 目前实际能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-watch`），有 54 个在计算机上运行的测试：它显示机器的状态，并可以请求对任务进行软暂停，但只针对服务器的模拟器。它从未在手表上、真实服务器上或机器上运行过，目前还没有手表应用。
+**诚实检查 - 目前实际能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-watch`），有 65 个在计算机上运行的测试：它显示机器的状态，并可以请求对任务进行软暂停，但只针对服务器的模拟器。它从未在手表上、真实服务器上或机器上运行过，目前还没有手表应用。它还可以请求服务器通过软件停止所有机器，同样只针对模拟器。
 
 ---
 
-> **安全状态：** 它不是安全系统，也不能代替机器的紧急停止。从手表发出的暂停依赖网络和服务器，可能延迟到达，只是请求暂停任务：机器可能继续运动，直到当前孔或路径结束。暂停默认关闭，并且需要确认。
+> **安全状态：** 它不是安全系统，也不能代替机器的紧急停止。从手表发出的暂停依赖网络和服务器，可能延迟到达，只是请求暂停任务：机器可能继续运动，直到当前孔或路径结束。暂停默认关闭，并且需要确认。停止所有机器是软件停止，不是急停按钮：它可能失败或延迟到达，请使用机器上的按钮。默认关闭，并且总是需要确认。
 
 ## 📋 速览
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.0.1` |
 | 成熟度 | 脚手架 |
-| 测试 | 54 |
+| 测试 | 65 |
 | 技术栈 | Rust |
 | 真实硬件 | 否：仅针对模拟器 |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | 领域 | 状态 | 在本仓库中的含义 |
 |---|---|---|
 | 软件 | 🟡 | 针对模拟器的库和命令行；没有手表应用。 |
-| 测试 | 🟡 | 54 个测试通过（`cargo test`），针对模拟器，包含损坏的响应和服务器的每种拒绝。 |
+| 测试 | 🟡 | 65 个测试通过（`cargo test`），针对模拟器，包含损坏的响应和服务器的每种拒绝。 |
 | 实际使用 | 🔴 | 从未在手表上、真实服务器上或机器上运行过。 |
 | 文档 | 🟡 | 八种语言的 README、范围、需求、状态、安全策略和变更日志。 |
 
@@ -59,6 +59,7 @@ GPL-3.0-or-later - see LICENSE
 
 * 显示车间机器的状态，每台一行简短文字，来自 EH3D-SERVER 的机群报告（`eh3d-watch status`）。
 * 请求服务器暂停某台机器的任务（`eh3d-watch hold 机器 --yes`）。默认关闭（设置中 `soft_hold_enabled = 0`），需要确认，并且从不发送停止或紧急停止。
+* 请求服务器通过软件停止所有机器（`eh3d-watch stop-all --yes`）。默认关闭（`software_stop_enabled = 0`），总是要求 `--yes`，并显示每台机器的结果，未确认的排在最前。**这不是硬件紧急停止。**
 
 它不连接真实服务器或真实机器。每句话都有八种语言，所有可调的值都在 `watch.default.cfg` 中。
 
@@ -76,17 +77,18 @@ EH3D-WATCH 打算作为 EH3D 车间的腕上屏幕，是手机应用的一个小
 
 ## 🚀 快速开始
 
-需要 Rust 工具链（版本见 `rust-toolchain.toml`），仓库检查需要 Python 3.10 或更高版本。所有操作都针对模拟器；最后一条命令会被拒绝，因为暂停默认关闭。
+需要 Rust 工具链（版本见 `rust-toolchain.toml`），仓库检查需要 Python 3.10 或更高版本。所有操作都针对模拟器；最后两条命令会被拒绝，因为暂停和软件停止默认关闭。
 
 ```bash
 cargo build --release
 cargo run -- status
 cargo run -- hold bench-router --yes
+cargo run -- stop-all --yes
 ```
 
 ## 🧪 测试
 
-`cargo test` 在计算机上针对模拟器运行 54 个测试。CI 会检查格式、以警告即错误运行 clippy、在 Linux 和 Windows 上运行测试，并检查仓库及其图片。
+`cargo test` 在计算机上针对模拟器运行 65 个测试。CI 会检查格式、以警告即错误运行 clippy、在 Linux 和 Windows 上运行测试，并检查仓库及其图片。
 
 ```bash
 cargo test
@@ -110,7 +112,7 @@ python -I tools/ci_validate.py
 EH3D-WATCH/
 ├── src/
 │   ├── cli.rs main.rs                           命令行
-│   ├── watch.rs fleet.rs                        屏幕文字行、软暂停和机群读取
+│   ├── watch.rs fleet.rs stop.rs                屏幕、软暂停、软件停止和机群读取
 │   ├── sim.rs transport.rs                      服务器模拟器及其查询方式
 │   ├── config.rs lang.rs error.rs               设置、八种语言和错误代码
 │   └── lib.rs                                   库的根模块

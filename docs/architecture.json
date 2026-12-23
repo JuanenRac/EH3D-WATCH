@@ -1,8 +1,8 @@
 {
   "repo": "EH3D-WATCH",
   "ecosystem": "eh3d",
-  "tagline": "The state of the machines and a soft hold, against a simulator only.",
-  "description": "A person uses the command line of EH3D-WATCH, which reads the settings and asks the watch logic for one line per machine or for a soft hold of a job. In this version the answers come only from a built-in simulator of the server; no real server, watch or machine is involved.",
+  "tagline": "State, soft hold and software stop, against a simulator only.",
+  "description": "A person uses the command line of EH3D-WATCH, which reads the settings and asks the watch logic for one line per machine, for a soft hold of a job or for a software stop of every machine. In this version the answers come only from a built-in simulator of the server; no real server, watch or machine is involved.",
   "columns": [
     "WHO USES IT",
     "THIS REPOSITORY",
@@ -25,7 +25,7 @@
       "level": "tested",
       "title": "Command line",
       "lines": [
-        "status, hold, scenarios,",
+        "status, hold, stop-all,",
         "settings, eight languages"
       ],
       "code": [
@@ -41,11 +41,12 @@
       "title": "Watch logic",
       "lines": [
         "screen lines, limits,",
-        "hold off by default"
+        "hold and stop off"
       ],
       "code": [
         "src/watch.rs",
-        "src/fleet.rs"
+        "src/fleet.rs",
+        "src/stop.rs"
       ]
     },
     {

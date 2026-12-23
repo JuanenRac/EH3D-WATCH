@@ -17,18 +17,18 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-54-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-65-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.1-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Reifegrad: Gerüst">
 </p>
 
 ---
 
-**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-watch`) mit 54 Tests, die auf einem Computer laufen: Es zeigt den Zustand der Maschinen und kann einen sanften Halt eines Auftrags anfordern, aber nur gegen einen Simulator des Servers. Es lief nie auf einer Uhr, gegen einen echten Server oder an einer Maschine, und es gibt noch keine Anwendung für eine Uhr.
+**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-watch`) mit 65 Tests, die auf einem Computer laufen: Es zeigt den Zustand der Maschinen und kann einen sanften Halt eines Auftrags anfordern, aber nur gegen einen Simulator des Servers. Es lief nie auf einer Uhr, gegen einen echten Server oder an einer Maschine, und es gibt noch keine Anwendung für eine Uhr. Sie kann den Server auch bitten, alle Maschinen per Software zu stoppen, ebenfalls nur gegen den Simulator.
 
 ---
 
-> **Sicherheitsstatus:** Es ist kein Sicherheitssystem und ersetzt nicht den Nothalt der Maschine. Ein von einer Uhr gesendeter Halt hängt vom Netzwerk und vom Server ab, kann spät ankommen und ist nur eine Bitte, einen Auftrag anzuhalten: Die Maschine kann sich bis zum Ende der Bohrung oder des Wegs weiterbewegen. Der Halt ist standardmäßig aus und verlangt eine Bestätigung.
+> **Sicherheitsstatus:** Es ist kein Sicherheitssystem und ersetzt nicht den Nothalt der Maschine. Ein von einer Uhr gesendeter Halt hängt vom Netzwerk und vom Server ab, kann spät ankommen und ist nur eine Bitte, einen Auftrag anzuhalten: Die Maschine kann sich bis zum Ende der Bohrung oder des Wegs weiterbewegen. Der Halt ist standardmäßig aus und verlangt eine Bestätigung. Der Stopp aller Maschinen ist ein Stopp per Software und kein Not-Aus-Taster: Er kann fehlschlagen oder spät ankommen, nutzen Sie also den Taster der Maschine. Er ist standardmäßig aus und verlangt immer eine Bestätigung.
 
 ## 📋 Auf einen Blick
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.1` |
 | Reifegrad | Gerüst |
-| Tests | 54 |
+| Tests | 65 |
 | Technik | Rust |
 | Auf echter Hardware | Nein: nur gegen einen Simulator |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Bereich | Status | Was das hier bedeutet |
 |---|---|---|
 | Software | 🟡 | Bibliothek und Kommandozeile gegen einen Simulator; keine Anwendung für eine Uhr. |
-| Tests | 🟡 | 54 Tests bestehen (`cargo test`) gegen den Simulator, mit beschädigten Antworten und jeder Ablehnung des Servers. |
+| Tests | 🟡 | 65 Tests bestehen (`cargo test`) gegen den Simulator, mit beschädigten Antworten und jeder Ablehnung des Servers. |
 | Echter Einsatz | 🔴 | Nie auf einer Uhr, gegen einen echten Server oder an einer Maschine gelaufen. |
 | Dokumentation | 🟡 | README in acht Sprachen, Umfang, Anforderungen, Status, Sicherheitsrichtlinie und Änderungsprotokoll. |
 
@@ -59,6 +59,7 @@ Ein bewusst kleines Programm. Es wird nur der Simulator des Servers benutzt:
 
 * Zeigt den Zustand der Maschinen der Werkstatt, eine kurze Zeile je Maschine, wie ihn die Flotte von EH3D-SERVER meldet (`eh3d-watch status`).
 * Bittet den Server, den Auftrag einer Maschine anzuhalten (`eh3d-watch hold MASCHINE --yes`). Es ist standardmäßig aus (`soft_hold_enabled = 0` in den Einstellungen), verlangt eine Bestätigung und sendet nie einen Stopp oder Nothalt.
+* Bittet den Server, alle Maschinen per Software zu stoppen (`eh3d-watch stop-all --yes`). Es ist standardmäßig aus (`software_stop_enabled = 0`), verlangt immer `--yes` und zeigt, wie es bei jeder Maschine ausging, die unbestätigten zuerst. **Es ist kein Hardware-Nothalt.**
 
 Es verbindet sich weder mit einem echten Server noch mit einer echten Maschine. Jeder Satz ist in acht Sprachen vorhanden und jeder abgestimmte Wert steht in `watch.default.cfg`.
 
@@ -76,17 +77,18 @@ Die Kommandozeile fragt die Logik der Uhr, der in dieser Version nur der eingeba
 
 ## 🚀 Schnellstart
 
-Nötig sind eine Rust-Toolchain (die Version steht in `rust-toolchain.toml`) und Python 3.10 oder neuer für die Repository-Prüfungen. Alles läuft gegen den Simulator; der letzte Befehl wird abgelehnt, weil der Halt standardmäßig aus ist.
+Nötig sind eine Rust-Toolchain (die Version steht in `rust-toolchain.toml`) und Python 3.10 oder neuer für die Repository-Prüfungen. Alles läuft gegen den Simulator; die beiden letzten Befehle werden abgelehnt, weil Halt und Software-Stopp standardmäßig aus sind.
 
 ```bash
 cargo build --release
 cargo run -- status
 cargo run -- hold bench-router --yes
+cargo run -- stop-all --yes
 ```
 
 ## 🧪 Tests
 
-`cargo test` führt 54 Tests auf einem Computer gegen den Simulator aus. Die CI prüft das Format, führt clippy mit Warnungen als Fehlern und die Tests unter Linux und Windows aus und prüft das Repository und seine Bilder.
+`cargo test` führt 65 Tests auf einem Computer gegen den Simulator aus. Die CI prüft das Format, führt clippy mit Warnungen als Fehlern und die Tests unter Linux und Windows aus und prüft das Repository und seine Bilder.
 
 ```bash
 cargo test
@@ -110,7 +112,7 @@ Die Version steht in `Cargo.toml` und in `eh3d.project.json`, und jede Version h
 EH3D-WATCH/
 ├── src/
 │   ├── cli.rs main.rs                           die Kommandozeile
-│   ├── watch.rs fleet.rs                        Bildschirmzeilen, sanfter Halt und Lesen der Flotte
+│   ├── watch.rs fleet.rs stop.rs                Bildschirm, sanfter Halt, Software-Stopp und Lesen der Flotte
 │   ├── sim.rs transport.rs                      Simulator des Servers und wie er gefragt wird
 │   ├── config.rs lang.rs error.rs               Einstellungen, acht Sprachen und Fehlercodes
 │   └── lib.rs                                   die Wurzel der Bibliothek

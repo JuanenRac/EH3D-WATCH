@@ -17,18 +17,18 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-54-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-65-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.1-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturidade: andaime">
 </p>
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-watch`) com 54 testes que correm num computador: mostra o estado das máquinas e pode pedir uma pausa suave de um trabalho, mas só contra um simulador do servidor. Nunca correu num relógio, contra um servidor real nem numa máquina, e ainda não existe aplicação para relógio.
+**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-watch`) com 65 testes que correm num computador: mostra o estado das máquinas e pode pedir uma pausa suave de um trabalho, mas só contra um simulador do servidor. Nunca correu num relógio, contra um servidor real nem numa máquina, e ainda não existe aplicação para relógio. Também pode pedir ao servidor que pare todas as máquinas por software, novamente só contra o simulador.
 
 ---
 
-> **Estado de segurança:** não é um sistema de segurança e não substitui a paragem de emergência da máquina. Uma pausa enviada de um relógio depende da rede e do servidor, pode chegar tarde e é apenas um pedido para pausar um trabalho: a máquina pode continuar a mover-se até ao fim do furo ou do trajeto. A pausa está desativada de origem e pede confirmação.
+> **Estado de segurança:** não é um sistema de segurança e não substitui a paragem de emergência da máquina. Uma pausa enviada de um relógio depende da rede e do servidor, pode chegar tarde e é apenas um pedido para pausar um trabalho: a máquina pode continuar a mover-se até ao fim do furo ou do trajeto. A pausa está desativada de origem e pede confirmação. A paragem de todas as máquinas é uma paragem por software, não um botão de emergência tipo cogumelo: pode falhar ou chegar tarde, por isso use o botão da máquina. Está desativada de origem e pede sempre confirmação.
 
 ## 📋 Num relance
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versão | `0.0.1` |
 | Maturidade | Andaime |
-| Testes | 54 |
+| Testes | 65 |
 | Tecnologias | Rust |
 | Em hardware real | Não: só contra um simulador |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Área | Estado | O que significa aqui |
 |---|---|---|
 | Software | 🟡 | Biblioteca e linha de comandos contra um simulador; não há aplicação para relógio. |
-| Testes | 🟡 | Passam 54 testes (`cargo test`) contra o simulador, com respostas danificadas e cada recusa do servidor. |
+| Testes | 🟡 | Passam 65 testes (`cargo test`) contra o simulador, com respostas danificadas e cada recusa do servidor. |
 | Utilização real | 🔴 | Nunca correu num relógio, contra um servidor real nem numa máquina. |
 | Documentação | 🟡 | README em oito idiomas, âmbito, requisitos, estado, política de segurança e registo de alterações. |
 
@@ -59,6 +59,7 @@ Um programa propositadamente pequeno. Só se usa o simulador do servidor:
 
 * Mostra o estado das máquinas da oficina, uma linha curta cada, como a frota do EH3D-SERVER o comunica (`eh3d-watch status`).
 * Pede ao servidor que pause o trabalho de uma máquina (`eh3d-watch hold MÁQUINA --yes`). Está desativado de origem (`soft_hold_enabled = 0` nas definições), pede confirmação e nunca envia uma paragem nem uma paragem de emergência.
+* Pede ao servidor que pare todas as máquinas por software (`eh3d-watch stop-all --yes`). Está desativado de origem (`software_stop_enabled = 0`), pede sempre `--yes` e mostra como ficou cada máquina, primeiro as não confirmadas. **Não é uma paragem de emergência por hardware.**
 
 Não se liga a um servidor real nem a uma máquina real. Cada frase está em oito idiomas e cada valor ajustável está em `watch.default.cfg`.
 
@@ -76,17 +77,18 @@ A linha de comandos consulta a lógica do relógio, à qual nesta versão só re
 
 ## 🚀 Início rápido
 
-É preciso uma toolchain de Rust (a versão está em `rust-toolchain.toml`) e Python 3.10 ou posterior para as verificações do repositório. Tudo funciona contra o simulador; o último comando é recusado porque a pausa está desativada de origem.
+É preciso uma toolchain de Rust (a versão está em `rust-toolchain.toml`) e Python 3.10 ou posterior para as verificações do repositório. Tudo funciona contra o simulador; os dois últimos comandos são recusados porque a pausa e a paragem por software estão desativadas de origem.
 
 ```bash
 cargo build --release
 cargo run -- status
 cargo run -- hold bench-router --yes
+cargo run -- stop-all --yes
 ```
 
 ## 🧪 Testes
 
-`cargo test` executa 54 testes num computador, contra o simulador. A CI verifica o formato, corre o clippy com os avisos como erros e os testes em Linux e Windows, além das verificações do repositório e das suas imagens.
+`cargo test` executa 65 testes num computador, contra o simulador. A CI verifica o formato, corre o clippy com os avisos como erros e os testes em Linux e Windows, além das verificações do repositório e das suas imagens.
 
 ```bash
 cargo test
@@ -110,7 +112,7 @@ A versão está em `Cargo.toml` e em `eh3d.project.json`, e cada versão tem a s
 EH3D-WATCH/
 ├── src/
 │   ├── cli.rs main.rs                           a linha de comandos
-│   ├── watch.rs fleet.rs                        linhas do ecrã, pausa suave e leitura da frota
+│   ├── watch.rs fleet.rs stop.rs                ecrã, pausa suave, paragem por software e leitura da frota
 │   ├── sim.rs transport.rs                      simulador do servidor e como é consultado
 │   ├── config.rs lang.rs error.rs               definições, oito idiomas e códigos de erro
 │   └── lib.rs                                   a raiz da biblioteca

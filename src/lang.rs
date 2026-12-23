@@ -107,11 +107,37 @@ pub enum Msg {
     ErrorUnreadable,
     /// The machine is not in the answer.
     ErrorUnknownMachine,
+    /// The software stop was asked and the server answered.
+    StopSent,
+    /// Some machine of a stop is not confirmed.
+    StopCheck,
+    /// A stop has no report: it may not have arrived.
+    StopUnsure,
+    /// The software stop is switched off in the settings.
+    StopDisabled,
+    /// The software stop needs a confirmation.
+    StopNotConfirmed,
+    /// Outcome of a stop: the machine stands.
+    OutStopped,
+    /// Outcome of a stop: there was no job.
+    OutIdle,
+    /// Outcome of a stop: asked and not confirmed.
+    OutAsked,
+    /// Outcome of a stop: the order did not arrive.
+    OutNotReached,
+    /// Outcome of a stop: the server cannot stop it.
+    OutRefused,
+    /// Outcome of a stop: it failed in the server.
+    OutFailed,
+    /// Outcome of a stop: no answer in time.
+    OutNoAnswer,
+    /// Outcome of a stop: a word this version does not know.
+    OutUnknown,
 }
 
 impl Msg {
     /// Every sentence.
-    pub const ALL: [Msg; 17] = [
+    pub const ALL: [Msg; 30] = [
         Msg::Simulator,
         Msg::NoMachines,
         Msg::StateIdle,
@@ -129,6 +155,19 @@ impl Msg {
         Msg::ErrorRefused,
         Msg::ErrorUnreadable,
         Msg::ErrorUnknownMachine,
+        Msg::StopSent,
+        Msg::StopCheck,
+        Msg::StopUnsure,
+        Msg::StopDisabled,
+        Msg::StopNotConfirmed,
+        Msg::OutStopped,
+        Msg::OutIdle,
+        Msg::OutAsked,
+        Msg::OutNotReached,
+        Msg::OutRefused,
+        Msg::OutFailed,
+        Msg::OutNoAnswer,
+        Msg::OutUnknown,
     ];
 
     /// The eight texts, in the order of [`Lang::ALL`].
@@ -304,6 +343,136 @@ impl Msg {
                 "没有这台机器。",
                 "Essa máquina não existe.",
             ],
+            Msg::StopSent => [
+                "Stop asked by software. This is not an emergency stop.",
+                "Parada pedida por software. No es una parada de emergencia.",
+                "Stopp per Software angefragt. Das ist kein Nothalt.",
+                "Arrêt demandé par logiciel. Ce n'est pas un arrêt d'urgence.",
+                "Arresto richiesto via software. Non è un arresto di emergenza.",
+                "ソフトウェアで停止を依頼しました。非常停止ではありません。",
+                "已通过软件请求停止。这不是紧急停止。",
+                "Paragem pedida por software. Não é uma paragem de emergência.",
+            ],
+            Msg::StopCheck => [
+                "Not every machine is confirmed. Look at them and use their stop buttons.",
+                "No todas las máquinas están confirmadas. Míralas y usa sus botones de parada.",
+                "Nicht alle Maschinen sind bestätigt. Sehen Sie nach und nutzen Sie ihre Stopptasten.",
+                "Toutes les machines ne sont pas confirmées. Allez les voir et utilisez leurs boutons d'arrêt.",
+                "Non tutte le macchine sono confermate. Controllale e usa i loro pulsanti di arresto.",
+                "停止を確認できない機械があります。現物を確認し、停止ボタンを使ってください。",
+                "并非所有机器都已确认停止。请查看机器并使用其停止按钮。",
+                "Nem todas as máquinas estão confirmadas. Verifique-as e use os botões de paragem.",
+            ],
+            Msg::StopUnsure => [
+                "The stop may not have arrived. Use the stop button of each machine.",
+                "Puede que la parada no haya llegado. Usa el botón de parada de cada máquina.",
+                "Der Stopp ist vielleicht nicht angekommen. Nutzen Sie die Stopptaste jeder Maschine.",
+                "L'arrêt n'est peut-être pas arrivé. Utilisez le bouton d'arrêt de chaque machine.",
+                "L'arresto potrebbe non essere arrivato. Usa il pulsante di arresto di ogni macchina.",
+                "停止の指示が届いていない可能性があります。各機械の停止ボタンを使ってください。",
+                "停止指令可能未送达。请使用每台机器的停止按钮。",
+                "A paragem pode não ter chegado. Use o botão de paragem de cada máquina.",
+            ],
+            Msg::StopDisabled => [
+                "The software stop is off in the settings.",
+                "La parada por software está desactivada en los ajustes.",
+                "Der Software-Stopp ist in den Einstellungen ausgeschaltet.",
+                "L'arrêt logiciel est désactivé dans les réglages.",
+                "L'arresto software è disattivato nelle impostazioni.",
+                "ソフトウェア停止は設定で無効になっています。",
+                "设置中已关闭软件停止。",
+                "A paragem por software está desativada nas definições.",
+            ],
+            Msg::StopNotConfirmed => [
+                "Confirm with --yes to stop EVERY machine by software. This is not an emergency stop; a machine may stay locked until an administrator releases it.",
+                "Confirma con --yes para parar TODAS las máquinas por software. No es una parada de emergencia; una máquina puede quedar bloqueada hasta que un administrador la libere.",
+                "Bestätigen Sie mit --yes, um ALLE Maschinen per Software zu stoppen. Das ist kein Nothalt; eine Maschine kann gesperrt bleiben, bis ein Administrator sie freigibt.",
+                "Confirmez avec --yes pour arrêter TOUTES les machines par logiciel. Ce n'est pas un arrêt d'urgence ; une machine peut rester verrouillée jusqu'à ce qu'un administrateur la libère.",
+                "Conferma con --yes per fermare TUTTE le macchine via software. Non è un arresto di emergenza; una macchina può restare bloccata finché un amministratore non la sblocca.",
+                "すべての機械をソフトウェアで停止するには --yes で確認してください。非常停止ではありません。管理者が解除するまで機械がロックされることがあります。",
+                "请用 --yes 确认通过软件停止所有机器。这不是紧急停止；机器可能保持锁定，直到管理员解除。",
+                "Confirme com --yes para parar TODAS as máquinas por software. Não é uma paragem de emergência; uma máquina pode ficar bloqueada até um administrador a libertar.",
+            ],
+            Msg::OutStopped => [
+                "stopped",
+                "parada",
+                "gestoppt",
+                "arrêtée",
+                "ferma",
+                "停止",
+                "已停止",
+                "parada",
+            ],
+            Msg::OutIdle => [
+                "no job",
+                "sin trabajo",
+                "kein Auftrag",
+                "sans travail",
+                "senza lavoro",
+                "ジョブなし",
+                "无任务",
+                "sem trabalho",
+            ],
+            Msg::OutAsked => [
+                "unconfirmed",
+                "sin confirmar",
+                "unbestätigt",
+                "non confirmé",
+                "non confermato",
+                "未確認",
+                "未确认",
+                "por confirmar",
+            ],
+            Msg::OutNotReached => [
+                "not reached",
+                "no llegó",
+                "nicht erreicht",
+                "injoignable",
+                "non raggiunta",
+                "未到達",
+                "无法送达",
+                "não alcançada",
+            ],
+            Msg::OutRefused => [
+                "cannot stop",
+                "no se puede",
+                "nicht stoppbar",
+                "non arrêtable",
+                "non fermabile",
+                "停止不可",
+                "无法停止",
+                "não dá parar",
+            ],
+            Msg::OutFailed => [
+                "failed",
+                "falló",
+                "Fehler",
+                "échec",
+                "errore",
+                "失敗",
+                "失败",
+                "falhou",
+            ],
+            Msg::OutNoAnswer => [
+                "no answer",
+                "sin respuesta",
+                "keine Antwort",
+                "sans réponse",
+                "nessuna risposta",
+                "応答なし",
+                "无响应",
+                "sem resposta",
+            ],
+            Msg::OutUnknown => [
+                "unknown",
+                "desconocido",
+                "unbekannt",
+                "inconnu",
+                "sconosciuto",
+                "不明",
+                "未知",
+                "desconhecido",
+            ],
         }
     }
 
@@ -366,7 +535,9 @@ mod tests {
             "emergência",
         ];
         for (lang, mark) in Lang::ALL.into_iter().zip(marks) {
-            assert!(Msg::HoldAsked.text(lang).contains(mark), "{lang:?}");
+            for msg in [Msg::HoldAsked, Msg::StopSent, Msg::StopNotConfirmed] {
+                assert!(msg.text(lang).contains(mark), "{msg:?} {lang:?}");
+            }
         }
     }
 }

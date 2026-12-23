@@ -4,17 +4,21 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The app: read the state of the machines and, when it is allowed and confirmed, ask the server to hold a job. The hold is the `pause` of the job and nothing else: the watch never
-//! sends the stop of a machine or an emergency stop, and it never says that a machine has stopped, only that the server was asked.
+//! The app: read the state of the machines and, when it is allowed and confirmed, ask the server to hold a job (its `pause`) or to stop every machine by software. Neither is an
+//! emergency stop. After a hold the watch only says that it was asked; after a stop it says, machine by machine, what the server answered.
 
 use crate::config::Config;
 use crate::error::WatchError;
 use crate::fleet::{safe_id, Fleet, Machine, State};
 use crate::lang::{Lang, Msg};
+use crate::stop::{Halted, Outcome, StopReport};
 use crate::transport::{Response, Transport};
 
 /// The path of the state of every machine.
 pub const FLEET_PATH: &str = "/api/v1/fleet";
+
+/// The path of the software stop of every machine.
+pub const STOP_ALL_PATH: &str = "/api/v1/stop-all";
 
 /// What the hold ended in when the server did not refuse it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -169,6 +173,74 @@ impl<T: Transport> Watch<T> {
         }
     }
 
+    /// Asks the server to stop every machine by software. Nothing is sent when the stop is off in the settings (the default) or when `confirmed` is false: the confirmation has
+    /// no setting that removes it. It does not read the fleet first, so that a damaged or slow fleet never holds the stop back.
+    pub fn stop_all(&mut self, confirmed: bool) -> Result<StopReport, WatchError> {
+        if !self.config.software_stop_enabled {
+            return Err(WatchError::StopDisabled);
+        }
+        if !confirmed {
+            return Err(WatchError::StopNotConfirmed);
+        }
+        let response = self.transport.post(STOP_ALL_PATH)?;
+        if !(200..300).contains(&response.status) {
+            return Err(refusal(&response));
+        }
+        StopReport::parse(&response.body, self.config.max_body_bytes)
+    }
+
+    /// The lines of the screen after a stop. The machines that need a look come first, each line starts with the outcome (so that a narrow screen cuts the name and never the
+    /// outcome), and the sentences about the stop itself are never cut.
+    pub fn stop_screen(&self, report: &StopReport) -> Vec<String> {
+        let width = self.config.line_chars;
+        let mut lines = vec![
+            cut(Msg::Simulator.text(self.lang), width),
+            Msg::StopSent.text(self.lang).to_string(),
+        ];
+        if report.machines.is_empty() {
+            lines.push(cut(Msg::NoMachines.text(self.lang), width));
+        }
+        let mut machines: Vec<&Halted> = report.machines.iter().collect();
+        machines.sort_by_key(|m| !m.outcome.needs_attention());
+        for machine in machines.iter().take(self.config.max_machines) {
+            let word = match machine.outcome {
+                Outcome::Stopped => Msg::OutStopped,
+                Outcome::Idle => Msg::OutIdle,
+                Outcome::Asked => Msg::OutAsked,
+                Outcome::NotReached => Msg::OutNotReached,
+                Outcome::Refused => Msg::OutRefused,
+                Outcome::Failed => Msg::OutFailed,
+                Outcome::NoAnswer => Msg::OutNoAnswer,
+                Outcome::Unknown => Msg::OutUnknown,
+            };
+            lines.push(cut(
+                &format!("{}: {}", word.text(self.lang), machine.name),
+                width,
+            ));
+        }
+        let left = machines.len().saturating_sub(self.config.max_machines);
+        if left > 0 {
+            lines.push(cut(
+                &format!("+{left} {}", Msg::More.text(self.lang)),
+                width,
+            ));
+        }
+        if report.needs_attention {
+            lines.push(Msg::StopCheck.text(self.lang).to_string());
+        }
+        lines
+    }
+
+    /// What to add when a stop was sent, or tried, and there is no report of it: the person has to act on the machine.
+    pub fn stop_unsure_text(&self, error: &WatchError) -> Option<&'static str> {
+        match error {
+            WatchError::Link(_) | WatchError::Input(_) | WatchError::Server { .. } => {
+                Some(Msg::StopUnsure.text(self.lang))
+            }
+            _ => None,
+        }
+    }
+
     /// The sentence that tells a person how a hold ended.
     pub fn hold_text(&self, outcome: &Hold) -> &'static str {
         match outcome {
@@ -187,6 +259,8 @@ impl<T: Transport> Watch<T> {
             WatchError::HoldDisabled => Msg::HoldDisabled.text(self.lang),
             WatchError::NotConfirmed => Msg::HoldNotConfirmed.text(self.lang),
             WatchError::UnknownMachine(_) => Msg::ErrorUnknownMachine.text(self.lang),
+            WatchError::StopDisabled => Msg::StopDisabled.text(self.lang),
+            WatchError::StopNotConfirmed => Msg::StopNotConfirmed.text(self.lang),
             WatchError::Config(_) | WatchError::OnlySimulator(_) | WatchError::Usage(_) => {
                 Msg::ErrorRefused.text(self.lang)
             }
@@ -403,6 +477,87 @@ mod tests {
             );
             assert_eq!(w.error_text(&why), "The server refused it.");
         }
+    }
+
+    fn stopping(scenario: Scenario) -> Watch<Simulator> {
+        let config = Config {
+            software_stop_enabled: true,
+            ..Config::default()
+        };
+        Watch::new(Simulator::new(scenario), config, Lang::En)
+    }
+
+    #[test]
+    fn the_stop_is_off_by_default_and_nothing_is_sent() {
+        let mut w = watch(Scenario::Busy, true, false);
+        assert_eq!(w.stop_all(true), Err(WatchError::StopDisabled));
+        assert!(w.transport().requests.is_empty());
+    }
+
+    #[test]
+    fn the_stop_always_needs_a_confirmation() {
+        // the setting that drops the confirmation of a hold does not drop this one
+        let config = Config {
+            software_stop_enabled: true,
+            confirm_required: false,
+            ..Config::default()
+        };
+        let mut w = Watch::new(Simulator::new(Scenario::Busy), config, Lang::En);
+        assert_eq!(w.stop_all(false), Err(WatchError::StopNotConfirmed));
+        assert!(w.transport().requests.is_empty());
+    }
+
+    #[test]
+    fn a_confirmed_stop_sends_one_request_and_reads_each_machine() {
+        let mut w = stopping(Scenario::Busy);
+        let report = w.stop_all(true).unwrap();
+        assert_eq!(
+            w.transport().requests,
+            [("POST".to_string(), STOP_ALL_PATH.to_string())]
+        );
+        assert!(!report.needs_attention);
+        let lines = w.stop_screen(&report);
+        assert!(lines[1].contains("not an emergency stop"));
+        assert_eq!(lines[2], "stopped: Bench router");
+        assert_eq!(lines.len(), 4);
+        // the next look shows nothing running
+        let fleet = w.refresh().unwrap();
+        assert!(fleet.machines.iter().all(|m| m.job.is_none()));
+    }
+
+    #[test]
+    fn what_is_not_confirmed_comes_first_and_is_never_called_stopped() {
+        let mut w = stopping(Scenario::StopPartial);
+        let report = w.stop_all(true).unwrap();
+        assert!(report.needs_attention);
+        let lines = w.stop_screen(&report);
+        assert_eq!(lines[2], "not reached: Bench ro~");
+        assert_eq!(lines[3], "cannot stop: Shop pri~");
+        assert_eq!(lines[4], "stopped: Bench printer");
+        assert!(lines[5].contains("buttons"));
+        // with one line only, the one that is kept is a machine that needs a look
+        let config = Config {
+            software_stop_enabled: true,
+            max_machines: 1,
+            ..Config::default()
+        };
+        let w = Watch::new(Simulator::new(Scenario::StopPartial), config, Lang::En);
+        let lines = w.stop_screen(&report);
+        assert!(lines[2].starts_with("not reached"));
+        assert!(lines[3].starts_with("+2 "));
+    }
+
+    #[test]
+    fn a_viewer_may_stop_and_a_failed_stop_says_that_it_may_not_have_arrived() {
+        assert!(stopping(Scenario::Viewer).stop_all(true).is_ok());
+        for scenario in [Scenario::Offline, Scenario::NoLogin, Scenario::Garbage] {
+            let mut w = stopping(scenario);
+            let why = w.stop_all(true).unwrap_err();
+            let text = w.stop_unsure_text(&why).unwrap();
+            assert!(text.contains("may not have arrived"), "{scenario:?}");
+        }
+        let w = stopping(Scenario::Busy);
+        assert_eq!(w.stop_unsure_text(&WatchError::StopDisabled), None);
     }
 
     #[test]

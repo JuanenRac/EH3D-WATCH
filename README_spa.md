@@ -17,18 +17,18 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-54-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-65-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.1-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Madurez: andamiaje">
 </p>
 
 ---
 
-**Comprobación de honestidad - lo que funciona hoy:** una biblioteca Rust y un programa de línea de órdenes (`eh3d-watch`) con 54 pruebas que se ejecutan en un ordenador: muestra el estado de las máquinas y puede pedir una pausa suave de un trabajo, pero solo contra un simulador del servidor. Nunca se ha ejecutado en un reloj, contra un servidor real ni en una máquina, y todavía no hay ninguna aplicación para reloj.
+**Comprobación de honestidad - lo que funciona hoy:** una biblioteca Rust y un programa de línea de órdenes (`eh3d-watch`) con 65 pruebas que se ejecutan en un ordenador: muestra el estado de las máquinas y puede pedir una pausa suave de un trabajo, pero solo contra un simulador del servidor. Nunca se ha ejecutado en un reloj, contra un servidor real ni en una máquina, y todavía no hay ninguna aplicación para reloj. También puede pedir al servidor que pare todas las máquinas por software, de nuevo solo contra el simulador.
 
 ---
 
-> **Estado de seguridad:** no es un sistema de seguridad y no sustituye a la parada de emergencia de la máquina. Una pausa enviada desde un reloj depende de la red y del servidor, puede llegar tarde y es solo una petición de pausar un trabajo: la máquina puede seguir moviéndose hasta el final del agujero o del trayecto. La pausa está desactivada de serie y pide confirmación.
+> **Estado de seguridad:** no es un sistema de seguridad y no sustituye a la parada de emergencia de la máquina. Una pausa enviada desde un reloj depende de la red y del servidor, puede llegar tarde y es solo una petición de pausar un trabajo: la máquina puede seguir moviéndose hasta el final del agujero o del trayecto. La pausa está desactivada de serie y pide confirmación. La parada de todas las máquinas es una parada por software, no una seta de emergencia: puede fallar o llegar tarde, así que usa el botón de la máquina. Está desactivada de serie y siempre pide confirmación.
 
 ## 📋 De un vistazo
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versión | `0.0.1` |
 | Madurez | Andamiaje |
-| Pruebas | 54 |
+| Pruebas | 65 |
 | Pila tecnológica | Rust |
 | En hardware real | No: solo contra un simulador |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Área | Estado | Qué significa aquí |
 |---|---|---|
 | Software | 🟡 | Biblioteca y línea de órdenes contra un simulador; no hay aplicación para reloj. |
-| Pruebas | 🟡 | Pasan 54 pruebas (`cargo test`) contra el simulador, con respuestas dañadas y cada rechazo del servidor. |
+| Pruebas | 🟡 | Pasan 65 pruebas (`cargo test`) contra el simulador, con respuestas dañadas y cada rechazo del servidor. |
 | Uso real | 🔴 | Nunca se ha ejecutado en un reloj, contra un servidor real ni en una máquina. |
 | Documentación | 🟡 | README en ocho idiomas, alcance, requisitos, estado, política de seguridad y registro de cambios. |
 
@@ -59,6 +59,7 @@ Un programa deliberadamente pequeño. Solo se usa el simulador del servidor:
 
 * Muestra el estado de las máquinas del taller, una línea corta cada una, tal como lo informa la flota de EH3D-SERVER (`eh3d-watch status`).
 * Pide al servidor que pause el trabajo de una máquina (`eh3d-watch hold MÁQUINA --yes`). Está desactivado de serie (`soft_hold_enabled = 0` en los ajustes), pide confirmación y nunca envía una parada ni una parada de emergencia.
+* Pide al servidor que pare todas las máquinas por software (`eh3d-watch stop-all --yes`). Está desactivado de serie (`software_stop_enabled = 0`), siempre pide `--yes` y muestra cómo ha quedado cada máquina, primero las que no están confirmadas. **No es una parada de emergencia por hardware.**
 
 No se conecta a un servidor real ni a una máquina real. Cada frase está en ocho idiomas y cada valor ajustable está en `watch.default.cfg`.
 
@@ -76,17 +77,18 @@ La línea de órdenes pregunta a la lógica del reloj, que en esta versión solo
 
 ## 🚀 Inicio rápido
 
-Hace falta una toolchain de Rust (la versión está en `rust-toolchain.toml`) y Python 3.10 o posterior para las comprobaciones del repositorio. Todo funciona contra el simulador; la última orden se rechaza porque la pausa está desactivada de serie.
+Hace falta una toolchain de Rust (la versión está en `rust-toolchain.toml`) y Python 3.10 o posterior para las comprobaciones del repositorio. Todo funciona contra el simulador; las dos últimas órdenes se rechazan porque la pausa y la parada por software están desactivadas de serie.
 
 ```bash
 cargo build --release
 cargo run -- status
 cargo run -- hold bench-router --yes
+cargo run -- stop-all --yes
 ```
 
 ## 🧪 Pruebas
 
-`cargo test` ejecuta 54 pruebas en un ordenador, contra el simulador. La CI pasa la comprobación de formato, clippy con los avisos como errores y las pruebas en Linux y Windows, además de las comprobaciones del repositorio y de sus imágenes.
+`cargo test` ejecuta 65 pruebas en un ordenador, contra el simulador. La CI pasa la comprobación de formato, clippy con los avisos como errores y las pruebas en Linux y Windows, además de las comprobaciones del repositorio y de sus imágenes.
 
 ```bash
 cargo test
@@ -110,7 +112,7 @@ La versión está en `Cargo.toml` y en `eh3d.project.json`, y cada versión tien
 EH3D-WATCH/
 ├── src/
 │   ├── cli.rs main.rs                           la línea de órdenes
-│   ├── watch.rs fleet.rs                        líneas de pantalla, pausa suave y lectura de la flota
+│   ├── watch.rs fleet.rs stop.rs                pantalla, pausa suave, parada por software y lectura de la flota
 │   ├── sim.rs transport.rs                      simulador del servidor y cómo se le pregunta
 │   ├── config.rs lang.rs error.rs               ajustes, ocho idiomas y códigos de error
 │   └── lib.rs                                   la raíz de la biblioteca

@@ -17,18 +17,18 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-54-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-65-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.1-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturité : échafaudage">
 </p>
 
 ---
 
-**Contrôle d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-watch`) avec 54 tests qui s'exécutent sur un ordinateur : il montre l'état des machines et peut demander une suspension douce d'un travail, mais seulement contre un simulateur du serveur. Il n'a jamais tourné sur une montre, contre un vrai serveur ni sur une machine, et il n'existe pas encore d'application pour montre.
+**Contrôle d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-watch`) avec 65 tests qui s'exécutent sur un ordinateur : il montre l'état des machines et peut demander une suspension douce d'un travail, mais seulement contre un simulateur du serveur. Il n'a jamais tourné sur une montre, contre un vrai serveur ni sur une machine, et il n'existe pas encore d'application pour montre. Il peut aussi demander au serveur d'arrêter toutes les machines par logiciel, là encore seulement contre le simulateur.
 
 ---
 
-> **État de sécurité :** ce n'est pas un système de sécurité et il ne remplace pas l'arrêt d'urgence de la machine. Une suspension envoyée depuis une montre dépend du réseau et du serveur, peut arriver tard et n'est qu'une demande de mettre un travail en pause : la machine peut continuer à bouger jusqu'à la fin du trou ou du trajet. La suspension est désactivée par défaut et demande une confirmation.
+> **État de sécurité :** ce n'est pas un système de sécurité et il ne remplace pas l'arrêt d'urgence de la machine. Une suspension envoyée depuis une montre dépend du réseau et du serveur, peut arriver tard et n'est qu'une demande de mettre un travail en pause : la machine peut continuer à bouger jusqu'à la fin du trou ou du trajet. La suspension est désactivée par défaut et demande une confirmation. L'arrêt de toutes les machines est un arrêt par logiciel, pas un bouton coup-de-poing d'urgence : il peut échouer ou arriver tard, utilisez donc le bouton de la machine. Il est désactivé par défaut et demande toujours une confirmation.
 
 ## 📋 En un coup d'œil
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.1` |
 | Maturité | Échafaudage |
-| Tests | 54 |
+| Tests | 65 |
 | Technologies | Rust |
 | Sur matériel réel | Non : seulement contre un simulateur |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Domaine | État | Ce que cela signifie ici |
 |---|---|---|
 | Logiciel | 🟡 | Bibliothèque et ligne de commande contre un simulateur ; pas d'application pour montre. |
-| Tests | 🟡 | 54 tests réussissent (`cargo test`) contre le simulateur, avec des réponses abîmées et chaque refus du serveur. |
+| Tests | 🟡 | 65 tests réussissent (`cargo test`) contre le simulateur, avec des réponses abîmées et chaque refus du serveur. |
 | Utilisation réelle | 🔴 | Jamais exécuté sur une montre, contre un vrai serveur ni sur une machine. |
 | Documentation | 🟡 | README en huit langues, périmètre, exigences, état, politique de sécurité et journal des modifications. |
 
@@ -59,6 +59,7 @@ Un programme volontairement petit. Seul le simulateur du serveur est utilisé :
 
 * Montre l'état des machines de l'atelier, une courte ligne chacune, tel que la flotte d'EH3D-SERVER le rapporte (`eh3d-watch status`).
 * Demande au serveur de suspendre le travail d'une machine (`eh3d-watch hold MACHINE --yes`). C'est désactivé par défaut (`soft_hold_enabled = 0` dans les réglages), cela demande une confirmation et n'envoie jamais un arrêt ni un arrêt d'urgence.
+* Demande au serveur d'arrêter toutes les machines par logiciel (`eh3d-watch stop-all --yes`). C'est désactivé par défaut (`software_stop_enabled = 0`), demande toujours `--yes` et montre comment chaque machine a fini, les non confirmées d'abord. **Ce n'est pas un arrêt d'urgence matériel.**
 
 Il ne se connecte ni à un vrai serveur ni à une vraie machine. Chaque phrase existe en huit langues et chaque valeur réglée est dans `watch.default.cfg`.
 
@@ -76,17 +77,18 @@ La ligne de commande interroge la logique de la montre, à laquelle seul le simu
 
 ## 🚀 Démarrage rapide
 
-Il faut une toolchain Rust (la version est dans `rust-toolchain.toml`) et Python 3.10 ou plus récent pour les contrôles du dépôt. Tout fonctionne contre le simulateur ; la dernière commande est refusée parce que la suspension est désactivée par défaut.
+Il faut une toolchain Rust (la version est dans `rust-toolchain.toml`) et Python 3.10 ou plus récent pour les contrôles du dépôt. Tout fonctionne contre le simulateur ; les deux dernières commandes sont refusées parce que la suspension et l'arrêt logiciel sont désactivés par défaut.
 
 ```bash
 cargo build --release
 cargo run -- status
 cargo run -- hold bench-router --yes
+cargo run -- stop-all --yes
 ```
 
 ## 🧪 Tests
 
-`cargo test` exécute 54 tests sur un ordinateur, contre le simulateur. La CI contrôle le format, lance clippy avec les avertissements comme erreurs et les tests sous Linux et Windows, ainsi que les contrôles du dépôt et de ses images.
+`cargo test` exécute 65 tests sur un ordinateur, contre le simulateur. La CI contrôle le format, lance clippy avec les avertissements comme erreurs et les tests sous Linux et Windows, ainsi que les contrôles du dépôt et de ses images.
 
 ```bash
 cargo test
@@ -110,7 +112,7 @@ La version est dans `Cargo.toml` et dans `eh3d.project.json`, et chaque version 
 EH3D-WATCH/
 ├── src/
 │   ├── cli.rs main.rs                           la ligne de commande
-│   ├── watch.rs fleet.rs                        lignes d'écran, suspension douce et lecture de la flotte
+│   ├── watch.rs fleet.rs stop.rs                écran, suspension douce, arrêt logiciel et lecture de la flotte
 │   ├── sim.rs transport.rs                      simulateur du serveur et la façon de l'interroger
 │   ├── config.rs lang.rs error.rs               réglages, huit langues et codes d'erreur
 │   └── lib.rs                                   la racine de la bibliothèque

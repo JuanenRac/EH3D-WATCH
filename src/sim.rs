@@ -4,8 +4,9 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The simulator of the server: the answers of `GET /api/v1/fleet` and `POST /api/v1/jobs/{id}/pause`, with the failures a watch meets (no link, no login, a viewer that may not
-//! hold a job, a job that cannot be held, an answer that is not JSON). It makes no connection and moves no machine; it is the only thing the watch can talk to in this version.
+//! The simulator of the server: the answers of `GET /api/v1/fleet`, `POST /api/v1/jobs/{id}/pause` and `POST /api/v1/stop-all`, with the failures a watch meets (no link, no login, a
+//! viewer that may not hold a job but may stop, a job that cannot be held, an answer that is not JSON, a stop that not every machine confirms). It makes no connection and moves no
+//! machine; it is the only thing the watch can talk to in this version.
 
 use crate::error::WatchError;
 use crate::transport::{Response, Transport};
@@ -32,11 +33,13 @@ pub enum Scenario {
     Conflict,
     /// The answer of the fleet is not JSON.
     Garbage,
+    /// One machine runs a job; a stop of every machine is not confirmed by all of them.
+    StopPartial,
 }
 
 impl Scenario {
     /// Every scenario, in the order they are listed.
-    pub const ALL: [Scenario; 9] = [
+    pub const ALL: [Scenario; 10] = [
         Scenario::Idle,
         Scenario::Busy,
         Scenario::Waiting,
@@ -46,6 +49,7 @@ impl Scenario {
         Scenario::Viewer,
         Scenario::Conflict,
         Scenario::Garbage,
+        Scenario::StopPartial,
     ];
 
     /// The name used on the command line and in the settings.
@@ -60,6 +64,7 @@ impl Scenario {
             Scenario::Viewer => "viewer",
             Scenario::Conflict => "conflict",
             Scenario::Garbage => "garbage",
+            Scenario::StopPartial => "stop_partial",
         }
     }
 
@@ -79,6 +84,7 @@ pub const MACHINE_ID: &str = "bench-router";
 pub struct Simulator {
     scenario: Scenario,
     held: bool,
+    stopped: bool,
     /// Every request made, as `(method, path)`.
     pub requests: Vec<(String, String)>,
 }
@@ -96,12 +102,14 @@ impl Simulator {
         Simulator {
             scenario,
             held: scenario == Scenario::Held,
+            stopped: false,
             requests: Vec::new(),
         }
     }
 
     fn fleet(&self) -> Value {
         let (state, job) = match self.scenario {
+            _ if self.stopped => ("idle", Value::Null),
             Scenario::Idle => ("idle", Value::Null),
             Scenario::Waiting => (
                 "waiting",
@@ -126,6 +134,42 @@ impl Simulator {
             ],
             "summary": {"machines": 2},
         })
+    }
+
+    fn stop_all(&mut self) -> Result<Response, WatchError> {
+        if self.scenario == Scenario::Garbage {
+            return Ok(Response {
+                status: 200,
+                body: "<html>not the server</html>".to_string(),
+            });
+        }
+        let one = |id: &str, name: &str, outcome: &str| json!({"id": id, "name": name, "outcome": outcome});
+        let machines = match self.scenario {
+            Scenario::StopPartial => vec![
+                one(MACHINE_ID, "Bench router", "not_reached"),
+                one("bench-printer", "Bench printer", "stopped"),
+                one("shop-printer", "Shop printer", "refused"),
+            ],
+            Scenario::Idle => vec![
+                one(MACHINE_ID, "Bench router", "idle"),
+                one("bench-printer", "Bench printer", "idle"),
+            ],
+            _ => {
+                self.stopped = true;
+                vec![
+                    one(MACHINE_ID, "Bench router", "stopped"),
+                    one("bench-printer", "Bench printer", "idle"),
+                ]
+            }
+        };
+        reply(
+            200,
+            &json!({
+                "hardware_emergency_stop": false,
+                "needs_attention": self.scenario == Scenario::StopPartial,
+                "machines": machines,
+            }),
+        )
     }
 
     fn common(&self) -> Option<Result<Response, WatchError>> {
@@ -164,6 +208,9 @@ impl Transport for Simulator {
         self.requests.push(("POST".to_string(), path.to_string()));
         if let Some(answer) = self.common() {
             return answer;
+        }
+        if path == "/api/v1/stop-all" {
+            return self.stop_all();
         }
         if path != format!("/api/v1/jobs/{JOB_ID}/pause") {
             return reply(404, &json!({"error": "not_found"}));
