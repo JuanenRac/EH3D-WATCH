@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- =============================================================================
+EH3D-WATCH - wear/app/src/main/res/values-es/strings.xml
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+<resources>
+    <string name="setup_title">Configurar el reloj</string>
+    <string name="setup_hint">Un administrador registra el reloj en el servidor como estación de la aplicación watch.</string>
+    <string name="address">Dirección del servidor</string>
+    <string name="fingerprint">Huella del certificado o eh3d-pin</string>
+    <string name="station_key">Clave de la estación</string>
+    <string name="save">Guardar</string>
+    <string name="name">Nombre</string>
+    <string name="password">Contraseña</string>
+    <string name="log_in">Iniciar sesión</string>
+    <string name="log_out">Cerrar sesión</string>
+    <string name="change_setup">Cambiar la configuración</string>
+    <string name="refresh">Actualizar</string>
+    <string name="options">Opciones</string>
+    <string name="back">Volver</string>
+    <string name="cancel">Cancelar</string>
+    <string name="confirm">Confirmar</string>
+    <string name="pause_all">Pausar todo</string>
+    <string name="soft_hold_switch">Permitir pausar un trabajo</string>
+    <string name="pause_all_switch">Permitir pausar todos los trabajos</string>
+    <string name="confirm_hold">¿Pausar el trabajo de %1$s? No es una parada de emergencia: la máquina puede seguir moviéndose.</string>
+    <string name="confirm_all">¿Pausar los trabajos de TODAS las máquinas? No es una parada de emergencia y no sustituye al pulsador físico.</string>
+    <string name="working">Trabajando…</string>
+    <string name="no_machines">Sin máquinas</string>
+    <string name="more_hidden">Sin mostrar: %1$d</string>
+    <string name="error_pin">El certificado del servidor no coincide con la huella. No se ha enviado nada.</string>
+    <string name="error_setup">Revisa la dirección (https://), la huella y la clave de la estación.</string>
+    <string name="error_station">Esta clave no es de una estación de la aplicación watch.</string>
+    <string name="error_credentials">Nombre o contraseña incorrectos.</string>
+    <string name="error_other">La petición ha fallado.</string>
+</resources>

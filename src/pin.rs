@@ -1,0 +1,353 @@
+// =============================================================================
+// EH3D-WATCH - src/pin.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What a person writes to pin the certificate of the server, in one of two forms:
+//!
+//! * the SHA-256 fingerprint of the certificate (64 hexadecimal digits, colons allowed, several separated by commas), the form of `server_tls_pin`;
+//! * the text of the QR code of pairing, `eh3d-pin:<base64>` or `eh3d-pin:<host>:<base64>`: the SHA-256 of the public key of a certificate the server shows.
+//!
+//! The link to the server only compares fingerprints of certificates, so a pinned key is first turned into the fingerprint of the certificate that the server shows with it: a TLS
+//! handshake that sends no request. The key has to be that of the certificate itself, or of an authority in the chain that really signed it (and then the dates are checked too).
+
+use crate::error::WatchError;
+use eh3d_serverclient::settings::normalize_pin;
+use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+use rustls::crypto::{verify_tls12_signature, verify_tls13_signature, WebPkiSupportedAlgorithms};
+use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
+use rustls::{
+    ClientConfig, ClientConnection, DigitallySignedStruct, Error as TlsError, SignatureScheme,
+};
+use std::net::{IpAddr, TcpStream, ToSocketAddrs};
+use std::sync::Arc;
+use std::time::Duration;
+
+/// The start of the text of the QR code of pairing.
+pub const QR_PREFIX: &str = "eh3d-pin:";
+
+/// A pin as the person wrote it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pin {
+    /// Fingerprints of certificates, in the form of the setting `server_tls_pin`.
+    Certificate(String),
+    /// The SHA-256 of a public key, in base64.
+    Key(String),
+}
+
+/// The host of an `https://host[:port]` address, without brackets.
+pub fn host_of(address: &str) -> Option<String> {
+    let authority = authority_of(address)?;
+    let host = match authority.strip_prefix('[') {
+        Some(v6) => v6.split(']').next()?,
+        None => authority.rsplit_once(':')?.0,
+    };
+    (!host.is_empty()).then(|| host.to_string())
+}
+
+/// `host:port` of an `https://` address, with 443 when it gives no port.
+fn authority_of(address: &str) -> Option<String> {
+    let address = address.trim();
+    if !address
+        .get(..8)
+        .is_some_and(|s| s.eq_ignore_ascii_case("https://"))
+    {
+        return None;
+    }
+    let rest = address[8..].trim_end_matches('/');
+    let plain = !rest.is_empty()
+        && !rest
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '/' | '@' | '?' | '#'));
+    if !plain {
+        return None;
+    }
+    let has_port = match rest.strip_prefix('[') {
+        Some(v6) => v6.contains("]:"),
+        None => rest.contains(':'),
+    };
+    Some(if has_port {
+        rest.to_string()
+    } else {
+        format!("{rest}:443")
+    })
+}
+
+/// A SHA-256 in base64: 43 characters of the alphabet and one `=`.
+fn is_key_pin(text: &str) -> bool {
+    text.len() == 44
+        && text.ends_with('=')
+        && text[..43]
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/')
+}
+
+/// Reads what the person wrote for the server at `address`. A text of pairing that names another host is refused.
+pub fn parse(text: &str, address: &str) -> Result<Pin, WatchError> {
+    let bad = |why: &str| WatchError::Config(format!("fingerprint: {why}"));
+    let text = text.trim();
+    let is_qr = text
+        .get(..QR_PREFIX.len())
+        .is_some_and(|s| s.eq_ignore_ascii_case(QR_PREFIX));
+    if !is_qr {
+        let all: Option<Vec<String>> = text.split(',').map(normalize_pin).collect();
+        return match all {
+            Some(pins) if pins.len() <= 4 => Ok(Pin::Certificate(pins.join(","))),
+            _ => Err(bad("write 64 hexadecimal digits or the eh3d-pin text")),
+        };
+    }
+    let rest = &text[QR_PREFIX.len()..];
+    if is_key_pin(rest) {
+        return Ok(Pin::Key(rest.to_string()));
+    }
+    let (named, key) = rest.rsplit_once(':').ok_or_else(|| bad("not a pin"))?;
+    if !is_key_pin(key) {
+        return Err(bad("not a pin"));
+    }
+    let named = named.trim_start_matches('[').trim_end_matches(']');
+    if !host_of(address).is_some_and(|host| host.eq_ignore_ascii_case(named)) {
+        return Err(bad("the pin is for another server"));
+    }
+    Ok(Pin::Key(key.to_string()))
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in bytes.chunks(3) {
+        let mut n = 0u32;
+        for i in 0..3 {
+            n = (n << 8) | u32::from(chunk.get(i).copied().unwrap_or(0));
+        }
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(char::from(ALPHABET[(n >> (18 - 6 * i)) as usize & 63]));
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+/// The base64 SHA-256 of the public key (SubjectPublicKeyInfo) of a certificate.
+pub fn key_pin_of(certificate: &CertificateDer<'_>) -> Option<String> {
+    let parsed = webpki::EndEntityCert::try_from(certificate).ok()?;
+    let digest = ring::digest::digest(
+        &ring::digest::SHA256,
+        parsed.subject_public_key_info().as_ref(),
+    );
+    Some(base64(digest.as_ref()))
+}
+
+#[derive(Debug)]
+struct KeyVerifier {
+    key: String,
+    algorithms: WebPkiSupportedAlgorithms,
+}
+
+impl KeyVerifier {
+    /// Whether the certificate of the server has the pinned key, or was really signed by an authority of the chain that has it.
+    fn holds(&self, leaf: &CertificateDer<'_>, rest: &[CertificateDer<'_>], now: UnixTime) -> bool {
+        if key_pin_of(leaf).is_some_and(|k| k == self.key) {
+            return true;
+        }
+        let Ok(end) = webpki::EndEntityCert::try_from(leaf) else {
+            return false;
+        };
+        rest.iter()
+            .filter(|c| key_pin_of(c).is_some_and(|k| k == self.key))
+            .any(|authority| {
+                let Ok(anchor) = webpki::anchor_from_trusted_cert(authority) else {
+                    return false;
+                };
+                let anchors = [anchor];
+                end.verify_for_usage(
+                    self.algorithms.all,
+                    &anchors,
+                    rest,
+                    now,
+                    webpki::KeyUsage::server_auth(),
+                    None,
+                    None,
+                )
+                .is_ok()
+            })
+    }
+}
+
+impl ServerCertVerifier for KeyVerifier {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        _server_name: &ServerName<'_>,
+        _ocsp_response: &[u8],
+        now: UnixTime,
+    ) -> Result<ServerCertVerified, TlsError> {
+        if self.holds(end_entity, intermediates, now) {
+            Ok(ServerCertVerified::assertion())
+        } else {
+            Err(TlsError::General(
+                "the certificate of the server is not a pinned one".into(),
+            ))
+        }
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, TlsError> {
+        verify_tls12_signature(message, cert, dss, &self.algorithms)
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, TlsError> {
+        verify_tls13_signature(message, cert, dss, &self.algorithms)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.algorithms.supported_schemes()
+    }
+}
+
+/// The fingerprint of the certificate that the server at `address` shows with the pinned key `key`. Only the handshake is made: nothing is sent to the server.
+pub fn certificate_for_key(
+    address: &str,
+    key: &str,
+    timeout: Duration,
+) -> Result<String, WatchError> {
+    let bad = |why: String| WatchError::Config(why);
+    let link = |why: String| WatchError::Link(why);
+    let authority =
+        authority_of(address).ok_or_else(|| bad("the address has to be https://".to_string()))?;
+    let host = host_of(address).ok_or_else(|| bad("the address has no host".to_string()))?;
+    let name = match host.parse::<IpAddr>() {
+        Ok(ip) => ServerName::IpAddress(ip.into()),
+        Err(_) => ServerName::try_from(host).map_err(|_| bad("not a name".to_string()))?,
+    };
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let verifier = Arc::new(KeyVerifier {
+        key: key.to_string(),
+        algorithms: provider.signature_verification_algorithms,
+    });
+    let config = ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|e| link(e.to_string()))?
+        .dangerous()
+        .with_custom_certificate_verifier(verifier)
+        .with_no_client_auth();
+    let target = authority
+        .to_socket_addrs()
+        .map_err(|e| link(e.to_string()))?
+        .next()
+        .ok_or_else(|| link("no address".to_string()))?;
+    let mut socket =
+        TcpStream::connect_timeout(&target, timeout).map_err(|e| link(e.to_string()))?;
+    socket
+        .set_read_timeout(Some(timeout))
+        .and_then(|()| socket.set_write_timeout(Some(timeout)))
+        .map_err(|e| link(e.to_string()))?;
+    let mut connection =
+        ClientConnection::new(Arc::new(config), name).map_err(|e| link(e.to_string()))?;
+    while connection.is_handshaking() {
+        connection
+            .complete_io(&mut socket)
+            .map_err(|e| link(format!("the TLS handshake failed: {e}")))?;
+    }
+    connection
+        .peer_certificates()
+        .and_then(<[CertificateDer<'_>]>::first)
+        .map(|leaf| eh3d_serverclient::tls::fingerprint(leaf.as_ref()))
+        .ok_or_else(|| link("the server showed no certificate".to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const KEY: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
+    #[test]
+    fn a_fingerprint_written_by_hand_is_read_with_or_without_colons() {
+        let hex = "ab".repeat(32);
+        let colons = vec!["AB"; 32].join(":");
+        for text in [hex.clone(), format!("  {colons} ")] {
+            assert_eq!(
+                parse(&text, "https://cm5.local").unwrap(),
+                Pin::Certificate(hex.clone())
+            );
+        }
+        for bad in ["", "ab", "zz", &"a".repeat(63)] {
+            assert!(parse(bad, "https://cm5.local").is_err(), "{bad}");
+        }
+        let five = vec![hex.as_str(); 5].join(",");
+        assert!(parse(&five, "https://cm5.local").is_err());
+    }
+
+    #[test]
+    fn the_text_of_pairing_is_read_and_has_to_be_for_that_server() {
+        let address = "https://cm5.local:8443";
+        for text in [
+            format!("eh3d-pin:{KEY}"),
+            format!("eh3d-pin:CM5.local:{KEY}"),
+        ] {
+            assert_eq!(parse(&text, address).unwrap(), Pin::Key(KEY.to_string()));
+        }
+        assert_eq!(
+            parse(
+                &format!("eh3d-pin:[fd00::1]:{KEY}"),
+                "https://[fd00::1]:8443"
+            )
+            .unwrap(),
+            Pin::Key(KEY.to_string())
+        );
+        for bad in [
+            format!("eh3d-pin:other.local:{KEY}"),
+            "eh3d-pin:".to_string(),
+            "eh3d-pin:abc".to_string(),
+            format!("eh3d-pin:{}", &KEY[1..]),
+        ] {
+            assert!(parse(&bad, address).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn only_a_plain_https_address_has_a_host() {
+        assert_eq!(host_of("https://cm5.local").as_deref(), Some("cm5.local"));
+        assert_eq!(
+            host_of("HTTPS://192.0.2.7:8443/").as_deref(),
+            Some("192.0.2.7")
+        );
+        for bad in [
+            "http://cm5.local",
+            "cm5.local",
+            "https://",
+            "https://a@b",
+            "https://a b",
+            "https://a/x",
+        ] {
+            assert_eq!(host_of(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn base64_is_the_usual_one() {
+        for (input, wanted) in [
+            ("", ""),
+            ("f", "Zg=="),
+            ("fo", "Zm8="),
+            ("foo", "Zm9v"),
+            ("foobar", "Zm9vYmFy"),
+        ] {
+            assert_eq!(base64(input.as_bytes()), wanted);
+        }
+    }
+}

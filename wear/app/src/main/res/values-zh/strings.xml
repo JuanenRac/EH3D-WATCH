@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- =============================================================================
+EH3D-WATCH - wear/app/src/main/res/values-zh/strings.xml
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+<resources>
+    <string name="setup_title">设置手表</string>
+    <string name="setup_hint">管理员在服务器上将此手表注册为应用 watch 的工作站。</string>
+    <string name="address">服务器地址</string>
+    <string name="fingerprint">证书指纹或 eh3d-pin</string>
+    <string name="station_key">工作站密钥</string>
+    <string name="save">保存</string>
+    <string name="name">名称</string>
+    <string name="password">密码</string>
+    <string name="log_in">登录</string>
+    <string name="log_out">退出登录</string>
+    <string name="change_setup">修改设置</string>
+    <string name="refresh">刷新</string>
+    <string name="options">选项</string>
+    <string name="back">返回</string>
+    <string name="cancel">取消</string>
+    <string name="confirm">确认</string>
+    <string name="pause_all">全部暂停</string>
+    <string name="soft_hold_switch">允许暂停任务</string>
+    <string name="pause_all_switch">允许暂停所有任务</string>
+    <string name="confirm_hold">暂停 %1$s 的任务？这不是紧急停止：机器可能继续运动。</string>
+    <string name="confirm_all">暂停所有机器的任务？这不是紧急停止，绝不能代替停止按钮。</string>
+    <string name="working">处理中…</string>
+    <string name="no_machines">没有机器</string>
+    <string name="more_hidden">未显示: %1$d</string>
+    <string name="error_pin">服务器证书与指纹不符。未发送任何内容。</string>
+    <string name="error_setup">请检查地址（https://）、指纹和工作站密钥。</string>
+    <string name="error_station">此密钥不属于应用 watch 的工作站。</string>
+    <string name="error_credentials">名称或密码错误。</string>
+    <string name="error_other">请求失败。</string>
+</resources>

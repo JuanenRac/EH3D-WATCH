@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **An application for Wear OS (built and opened on an emulator by the CI, not tried on a real watch or against a real server).** It runs the same Rust logic as the command line: the state of the machines, a soft pause of one job and "pause all", both off until switched on and always confirmed on the screen; no order starts, resumes, moves, heats or fires anything. The watch is set up with the address of the server, the certificate fingerprint (or the `eh3d-pin:` text of pairing) and the key of a station of the application `watch`; the set-up and the session are sealed with the keystore of the watch and the password is not kept. The application is in the eight languages. The CI builds a debug APK and an unsigned release APK.
+- **The pin can be given as `eh3d-pin:<base64>` (the public key of a certificate):** a TLS handshake that sends no request finds the certificate that has that key, which is then pinned by its fingerprint. A key of an authority of the chain counts only for a certificate it really signed.
+
 ### Changed
 
 - **The workflows are checked by zizmor, as advice:** `.github/workflows/zizmor.yml` calls the shared reusable workflow, pinned by its full commit; only a finding of high severity fails the run, and everything from low severity up is listed in the summary of the run.

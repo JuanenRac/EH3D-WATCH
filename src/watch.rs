@@ -110,7 +110,8 @@ impl<T: Transport> Watch<T> {
         }
     }
 
-    fn state_text(&self, machine: &Machine) -> String {
+    /// What a machine is doing, in the language of the person.
+    pub fn state_text(&self, machine: &Machine) -> String {
         let base = match &machine.state {
             State::Idle => Msg::StateIdle.text(self.lang).to_string(),
             State::Busy => Msg::StateBusy.text(self.lang).to_string(),

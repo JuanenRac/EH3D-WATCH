@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- =============================================================================
+EH3D-WATCH - wear/app/src/main/res/values-de/strings.xml
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+<resources>
+    <string name="setup_title">Uhr einrichten</string>
+    <string name="setup_hint">Ein Administrator registriert die Uhr auf dem Server als Station der Anwendung watch.</string>
+    <string name="address">Serveradresse</string>
+    <string name="fingerprint">Zertifikat-Fingerabdruck oder eh3d-pin</string>
+    <string name="station_key">Stationsschlüssel</string>
+    <string name="save">Speichern</string>
+    <string name="name">Name</string>
+    <string name="password">Passwort</string>
+    <string name="log_in">Anmelden</string>
+    <string name="log_out">Abmelden</string>
+    <string name="change_setup">Einrichtung ändern</string>
+    <string name="refresh">Aktualisieren</string>
+    <string name="options">Optionen</string>
+    <string name="back">Zurück</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="confirm">Bestätigen</string>
+    <string name="pause_all">Alles pausieren</string>
+    <string name="soft_hold_switch">Pausieren eines Auftrags erlauben</string>
+    <string name="pause_all_switch">Pausieren aller Aufträge erlauben</string>
+    <string name="confirm_hold">Auftrag von %1$s pausieren? Das ist kein Nothalt: Die Maschine kann sich weiterbewegen.</string>
+    <string name="confirm_all">Die Aufträge ALLER Maschinen pausieren? Das ist kein Nothalt und ersetzt nie die Stopptaste.</string>
+    <string name="working">Bitte warten…</string>
+    <string name="no_machines">Keine Maschinen</string>
+    <string name="more_hidden">Nicht gezeigt: %1$d</string>
+    <string name="error_pin">Das Zertifikat des Servers passt nicht zum Fingerabdruck. Es wurde nichts gesendet.</string>
+    <string name="error_setup">Prüfen Sie Adresse (https://), Fingerabdruck und Stationsschlüssel.</string>
+    <string name="error_station">Dieser Schlüssel gehört zu keiner Station der Anwendung watch.</string>
+    <string name="error_credentials">Name oder Passwort falsch.</string>
+    <string name="error_other">Die Anfrage ist fehlgeschlagen.</string>
+</resources>

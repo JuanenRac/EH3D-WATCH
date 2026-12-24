@@ -23,12 +23,17 @@ serde_json = "1"
 # the one client of EH3D-SERVER of the suite: login, retries, HTTPS with the certificate pinned, and its own mDNS resolver
 eh3d-serverclient = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/serverclient", features = ["mdns"] }
 
+# the pairing text pins a public key: a handshake finds the certificate that has it (the versions are the ones of eh3d-serverclient and of Cargo.lock)
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+ring = "=0.17.14"
+webpki = { package = "rustls-webpki", version = "=0.103.17", default-features = false, features = ["ring", "std"] }
+
 [dev-dependencies]
 # the server of the tests makes a certificate for itself (MIT/Apache-2.0); the versions are the ones of eh3d-serverclient
 rcgen = "=0.13.2"
-rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
 
 [workspace]
+members = ["wear/bridge"]
 
 [workspace.lints.rust]
 # unsafe code is refused; a module that really needs it says so with an explicit #[allow(unsafe_code)] and a comment that gives the reason

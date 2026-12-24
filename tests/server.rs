@@ -6,14 +6,16 @@
 //! The link to the server against a server of the tests: HTTPS on this computer with a certificate made for the test, answering the routes the watch uses in the form
 //! EH3D-SERVER gives them. It is not EH3D-SERVER: it shows what the watch sends and how it reads what comes back.
 
+use eh3d_watch::app;
 use eh3d_watch::cli::run_with_input;
 use eh3d_watch::config::Config;
 use eh3d_watch::lang::Lang;
 use eh3d_watch::server::Server;
 use eh3d_watch::watch::Watch;
 use eh3d_watch::WatchError;
-use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::{ServerConfig, ServerConnection, StreamOwned};
+use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
@@ -151,16 +153,20 @@ fn serve(mut socket: TcpStream, tls: Arc<ServerConfig>, state: &Mutex<State>) {
 
 fn start() -> TestServer {
     let made = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
-    let der = made.cert.der().clone();
-    let pin = eh3d_serverclient::tls::fingerprint(der.as_ref());
     let key = PrivateKeyDer::from(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+    start_with(vec![made.cert.der().clone()], key)
+}
+
+/// A server that shows `chain`, the certificate of `key` first.
+fn start_with(chain: Vec<CertificateDer<'static>>, key: PrivateKeyDer<'static>) -> TestServer {
+    let pin = eh3d_serverclient::tls::fingerprint(chain[0].as_ref());
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let tls = Arc::new(
         ServerConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()
             .unwrap()
             .with_no_client_auth()
-            .with_single_cert(vec![der], key)
+            .with_single_cert(chain, key)
             .unwrap(),
     );
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -424,4 +430,144 @@ fn the_command_line_logs_in_shows_the_server_and_logs_out() {
     let (code, out, _) = go(&["logout", "--config", &cfg], "");
     assert_eq!((code, out.as_str()), (0, "logged out\n"));
     assert!(!dir.join("session").exists());
+}
+
+/// An authority made for the test and a certificate for this computer that it signed.
+fn authority_and_leaf() -> (
+    CertificateDer<'static>,
+    CertificateDer<'static>,
+    PrivateKeyDer<'static>,
+) {
+    let authority_key = rcgen::KeyPair::generate().unwrap();
+    let mut params = rcgen::CertificateParams::new(Vec::<String>::new()).unwrap();
+    params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
+    let authority = params.self_signed(&authority_key).unwrap();
+    let leaf_key = rcgen::KeyPair::generate().unwrap();
+    let leaf = rcgen::CertificateParams::new(vec!["localhost".to_string()])
+        .unwrap()
+        .signed_by(&leaf_key, &authority, &authority_key)
+        .unwrap();
+    let key = PrivateKeyDer::from(PrivatePkcs8KeyDer::from(leaf_key.serialize_der()));
+    (authority.der().clone(), leaf.der().clone(), key)
+}
+
+fn request(server: &TestServer, pin: &str, op: &str, more: Value) -> Value {
+    let mut request = json!({
+        "op": op,
+        "address": format!("https://127.0.0.1:{}", server.port),
+        "pin": pin,
+        "station_key": KEY,
+    });
+    for (key, value) in more.as_object().unwrap() {
+        request[key.as_str()] = value.clone();
+    }
+    serde_json::from_str(&app::handle(&request.to_string())).unwrap()
+}
+
+fn app_login(server: &TestServer, pin: &str) -> String {
+    let answer = request(
+        server,
+        pin,
+        "login",
+        json!({"name": "ana", "password": "right"}),
+    );
+    assert_eq!(answer["ok"], true, "{answer}");
+    answer["token"].as_str().unwrap().to_string()
+}
+
+#[test]
+fn the_application_logs_in_looks_holds_pauses_and_logs_out() {
+    let server = start();
+    let pin = server.pin.clone();
+    let token = app_login(&server, &pin);
+    assert_eq!(token, TOKEN);
+    let answer = request(
+        &server,
+        &pin,
+        "status",
+        json!({"token": token, "soft_hold": true, "renew": true}),
+    );
+    assert_eq!(answer["machines"][0]["state"], "busy 30%", "{answer}");
+    assert_eq!(answer["machines"][0]["can_hold"], true);
+    let off = request(&server, &pin, "status", json!({"token": token}));
+    assert_eq!(off["machines"][0]["can_hold"], false);
+    let held = request(
+        &server,
+        &pin,
+        "hold",
+        json!({"token": token, "soft_hold": true, "confirmed": true, "machine": "drill"}),
+    );
+    assert_eq!(held["ok"], true, "{held}");
+    let all = request(
+        &server,
+        &pin,
+        "stop_all",
+        json!({"token": token, "pause_all": true, "confirmed": true}),
+    );
+    assert!(all["lines"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("paused: CNC")));
+    let out = request(&server, &pin, "logout", json!({"token": token}));
+    assert_eq!(
+        (out["ok"].clone(), out["token"].clone()),
+        (json!(true), json!(""))
+    );
+}
+
+#[test]
+fn the_application_sends_no_order_that_is_off_or_not_confirmed() {
+    let server = start();
+    let pin = server.pin.clone();
+    let token = app_login(&server, &pin);
+    for (op, more) in [
+        ("hold", json!({"confirmed": true, "machine": "drill"})),
+        ("hold", json!({"soft_hold": true, "machine": "drill"})),
+        ("stop_all", json!({"confirmed": true})),
+        ("stop_all", json!({"pause_all": true})),
+    ] {
+        let mut more = more;
+        more["token"] = json!(token);
+        let answer = request(&server, &pin, op, more);
+        assert_eq!(answer["ok"], false, "{op} {answer}");
+    }
+    assert!(!server.seen().iter().any(|l| l.ends_with("/pause")));
+}
+
+#[test]
+fn the_pinned_public_key_of_the_certificate_is_taken_and_no_other() {
+    let made = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
+    let key = PrivateKeyDer::from(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+    let key_pin = eh3d_watch::pin::key_pin_of(made.cert.der()).unwrap();
+    let server = start_with(vec![made.cert.der().clone()], key);
+    app_login(&server, &format!("eh3d-pin:{key_pin}"));
+    let other = start();
+    let answer = request(
+        &other,
+        &format!("eh3d-pin:{key_pin}"),
+        "login",
+        json!({"name": "ana", "password": "right"}),
+    );
+    assert_eq!(answer["ok"], false, "{answer}");
+    assert!(other.seen().is_empty());
+}
+
+#[test]
+fn a_pinned_authority_takes_only_a_certificate_it_signed() {
+    let (authority, leaf, key) = authority_and_leaf();
+    let key_pin = eh3d_watch::pin::key_pin_of(&authority).unwrap();
+    let server = start_with(vec![leaf, authority.clone()], key);
+    app_login(&server, &format!("eh3d-pin:127.0.0.1:{key_pin}"));
+    // the same authority shown beside a certificate it did not sign proves nothing
+    let made = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
+    let key = PrivateKeyDer::from(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+    let impostor = start_with(vec![made.cert.der().clone(), authority], key);
+    let answer = request(
+        &impostor,
+        &format!("eh3d-pin:{key_pin}"),
+        "login",
+        json!({"name": "ana", "password": "right"}),
+    );
+    assert_eq!(answer["ok"], false, "{answer}");
+    assert!(impostor.seen().is_empty());
 }

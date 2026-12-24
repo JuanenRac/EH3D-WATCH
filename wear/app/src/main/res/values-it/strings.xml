@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- =============================================================================
+EH3D-WATCH - wear/app/src/main/res/values-it/strings.xml
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+<resources>
+    <string name="setup_title">Configura l\'orologio</string>
+    <string name="setup_hint">Un amministratore registra l\'orologio sul server come stazione dell\'applicazione watch.</string>
+    <string name="address">Indirizzo del server</string>
+    <string name="fingerprint">Impronta del certificato o eh3d-pin</string>
+    <string name="station_key">Chiave della stazione</string>
+    <string name="save">Salva</string>
+    <string name="name">Nome</string>
+    <string name="password">Password</string>
+    <string name="log_in">Accedi</string>
+    <string name="log_out">Esci</string>
+    <string name="change_setup">Modifica la configurazione</string>
+    <string name="refresh">Aggiorna</string>
+    <string name="options">Opzioni</string>
+    <string name="back">Indietro</string>
+    <string name="cancel">Annulla</string>
+    <string name="confirm">Conferma</string>
+    <string name="pause_all">Pausa di tutto</string>
+    <string name="soft_hold_switch">Consenti la pausa di un lavoro</string>
+    <string name="pause_all_switch">Consenti la pausa di tutti i lavori</string>
+    <string name="confirm_hold">Mettere in pausa il lavoro di %1$s? Non è un arresto di emergenza: la macchina può continuare a muoversi.</string>
+    <string name="confirm_all">Mettere in pausa i lavori di TUTTE le macchine? Non è un arresto di emergenza e non sostituisce mai il pulsante di arresto.</string>
+    <string name="working">In corso…</string>
+    <string name="no_machines">Nessuna macchina</string>
+    <string name="more_hidden">Non mostrate: %1$d</string>
+    <string name="error_pin">Il certificato del server non corrisponde all\'impronta. Non è stato inviato nulla.</string>
+    <string name="error_setup">Controlla l\'indirizzo (https://), l\'impronta e la chiave della stazione.</string>
+    <string name="error_station">Questa chiave non è di una stazione dell\'applicazione watch.</string>
+    <string name="error_credentials">Nome o password errati.</string>
+    <string name="error_other">La richiesta non è riuscita.</string>
+</resources>

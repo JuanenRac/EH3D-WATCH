@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- =============================================================================
+EH3D-WATCH - wear/app/src/main/res/values-pt/strings.xml
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+<resources>
+    <string name="setup_title">Configurar o relógio</string>
+    <string name="setup_hint">Um administrador regista o relógio no servidor como estação da aplicação watch.</string>
+    <string name="address">Endereço do servidor</string>
+    <string name="fingerprint">Impressão digital do certificado ou eh3d-pin</string>
+    <string name="station_key">Chave da estação</string>
+    <string name="save">Guardar</string>
+    <string name="name">Nome</string>
+    <string name="password">Palavra-passe</string>
+    <string name="log_in">Iniciar sessão</string>
+    <string name="log_out">Terminar sessão</string>
+    <string name="change_setup">Alterar a configuração</string>
+    <string name="refresh">Atualizar</string>
+    <string name="options">Opções</string>
+    <string name="back">Voltar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="confirm">Confirmar</string>
+    <string name="pause_all">Pausar tudo</string>
+    <string name="soft_hold_switch">Permitir pausar um trabalho</string>
+    <string name="pause_all_switch">Permitir pausar todos os trabalhos</string>
+    <string name="confirm_hold">Pausar o trabalho de %1$s? Não é uma paragem de emergência: a máquina pode continuar a mover-se.</string>
+    <string name="confirm_all">Pausar os trabalhos de TODAS as máquinas? Não é uma paragem de emergência e nunca substitui o botão de paragem.</string>
+    <string name="working">A processar…</string>
+    <string name="no_machines">Sem máquinas</string>
+    <string name="more_hidden">Não mostradas: %1$d</string>
+    <string name="error_pin">O certificado do servidor não corresponde à impressão digital. Nada foi enviado.</string>
+    <string name="error_setup">Verifique o endereço (https://), a impressão digital e a chave da estação.</string>
+    <string name="error_station">Esta chave não é de uma estação da aplicação watch.</string>
+    <string name="error_credentials">Nome ou palavra-passe errados.</string>
+    <string name="error_other">O pedido falhou.</string>
+</resources>
