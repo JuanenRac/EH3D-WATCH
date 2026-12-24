@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`scenarios` and `settings` with a surplus argument are a wrong use (fix, changes behaviour):** they ignored it and ended with 0; they now say so and end with 2.
+
 ## [0.0.4] - Finds a server that announces HTTPS (not tried on a watch)
 
 - The third-party notices list every dependency of this version again.
