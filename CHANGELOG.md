@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The third-party notices list every dependency of this version again.
+
 ### Fixed
 
 - **A server found on the local network that announces HTTPS is tried at the address and port it announces (tried against doubles only, not on a watch or a real server):** before, its `https://` address was not understood and the port of the settings was used. An older server that announces `host:port` is tried with the port of the settings, as before. The certificate has to be the pinned one in both cases. The CI builds against the commit of EH3D-COMMON that reads the announcement.
