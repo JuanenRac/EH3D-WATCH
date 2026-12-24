@@ -169,6 +169,9 @@ fn run_inner(
             let _ = writeln!(out, "{USAGE}");
             Ok(0)
         }
+        "scenarios" | "settings" if !rest.is_empty() => {
+            Err(WatchError::Usage(format!("{command} takes no argument")))
+        }
         "scenarios" => {
             for s in Scenario::ALL {
                 let _ = writeln!(out, "{}", s.name());
@@ -369,6 +372,8 @@ mod tests {
             vec!["status", "--bogus"],
             vec!["status", "extra"],
             vec!["status", "--yes"],
+            vec!["scenarios", "extra"],
+            vec!["settings", "--bogus"],
             vec!["hold"],
             vec!["hold", "a", "b"],
             vec!["status", "--config", "/nowhere/watch.cfg"],
