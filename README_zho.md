@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-80-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-93-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="成熟度：脚手架">
 </p>
 
 ---
 
-**如实说明 - 目前实际能运行的内容：** 一个 Rust 库、一个命令行（`eh3d-watch`），以及使用同一套逻辑的 Wear OS 应用。Rust 逻辑有 @N@ 个在电脑上运行的测试；CI 构建应用并在手表模拟器上打开它。命令行默认连接模拟器；两者都可以通过 HTTPS 与 EH3D-SERVER 通信，但只针对测试生成的服务器试过。从未在真实手表、真实 EH3D-SERVER 或机器上试过。
+**如实说明 - 目前实际能运行的内容：** 一个 Rust 库、一个命令行（`eh3d-watch`），以及使用同一套逻辑的 Wear OS 应用。Rust 逻辑有 93 个在电脑上运行的测试；CI 构建应用并在手表模拟器上打开它。命令行默认连接模拟器；两者都可以通过 HTTPS 与 EH3D-SERVER 通信，但只针对测试生成的服务器试过。从未在真实手表、真实 EH3D-SERVER 或机器上试过。
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.0.2` |
 | 成熟度 | 脚手架 |
-| 测试 | 80 |
+| 测试 | 93 |
 | 技术栈 | Rust、Kotlin（Wear OS 应用） |
 | 真实硬件 | 否：仅针对模拟器 |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | 领域 | 状态 | 在本仓库中的含义 |
 |---|---|---|
 | 软件 | 🟡 | 库、命令行和 Wear OS 应用，带模拟器和到服务器的 HTTPS 连接。 |
-| 测试 | 🟡 | @N@ 个 Rust 测试通过（`cargo test`），针对模拟器和带自签证书的测试服务器；应用有自己的测试，并由 CI 在模拟器上打开。 |
+| 测试 | 🟡 | 93 个 Rust 测试通过（`cargo test`），针对模拟器和带自签证书的测试服务器；应用有自己的测试，并由 CI 在模拟器上打开。 |
 | 实际使用 | 🔴 | 从未在真实手表、真实 EH3D-SERVER 或机器上运行过。 |
 | 文档 | 🟡 | 八种语言的 README、范围、需求、状态、安全策略和变更日志。 |
 
@@ -106,7 +106,7 @@ cargo run -- logout --config watch.cfg
 
 ## 🧪 测试
 
-`cargo test --workspace` 在电脑上针对模拟器和测试服务器运行 @N@ 个测试。CI 在 Linux 和 Windows 上检查格式、将警告视为错误的 clippy 和测试，还运行 Wear OS 应用的测试与 lint、在手表模拟器上启动应用，以及仓库和图片检查。
+`cargo test --workspace` 在电脑上针对模拟器和测试服务器运行 93 个测试。CI 在 Linux 和 Windows 上检查格式、将警告视为错误的 clippy 和测试，还运行 Wear OS 应用的测试与 lint、在手表模拟器上启动应用，以及仓库和图片检查。
 
 ```bash
 cargo test

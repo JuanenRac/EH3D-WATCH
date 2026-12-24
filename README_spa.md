@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-80-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-93-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Madurez: andamiaje">
 </p>
 
 ---
 
-**Comprobación honesta - lo que funciona hoy de verdad:** una biblioteca Rust, una línea de órdenes (`eh3d-watch`) y una aplicación para Wear OS que usa la misma lógica. La lógica en Rust tiene @N@ pruebas que se ejecutan en un ordenador; la CI compila la aplicación y la abre en un emulador de reloj. De serie, la línea de órdenes trabaja contra un simulador; ambas pueden hablar con EH3D-SERVER por HTTPS, algo probado solo contra un servidor creado por las pruebas. No se ha probado nada en un reloj real, contra un EH3D-SERVER real ni en una máquina.
+**Comprobación honesta - lo que funciona hoy de verdad:** una biblioteca Rust, una línea de órdenes (`eh3d-watch`) y una aplicación para Wear OS que usa la misma lógica. La lógica en Rust tiene 93 pruebas que se ejecutan en un ordenador; la CI compila la aplicación y la abre en un emulador de reloj. De serie, la línea de órdenes trabaja contra un simulador; ambas pueden hablar con EH3D-SERVER por HTTPS, algo probado solo contra un servidor creado por las pruebas. No se ha probado nada en un reloj real, contra un EH3D-SERVER real ni en una máquina.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versión | `0.0.2` |
 | Madurez | Andamiaje |
-| Pruebas | 80 |
+| Pruebas | 93 |
 | Pila tecnológica | Rust, Kotlin (aplicación Wear OS) |
 | En hardware real | No: solo contra un simulador |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Área | Estado | Qué significa aquí |
 |---|---|---|
 | Software | 🟡 | Biblioteca, línea de órdenes y aplicación Wear OS, con simulador y enlace HTTPS con el servidor. |
-| Pruebas | 🟡 | Pasan @N@ pruebas de Rust (`cargo test`) contra el simulador y un servidor de prueba con su propio certificado; la aplicación tiene sus pruebas y la CI la abre en un emulador. |
+| Pruebas | 🟡 | Pasan 93 pruebas de Rust (`cargo test`) contra el simulador y un servidor de prueba con su propio certificado; la aplicación tiene sus pruebas y la CI la abre en un emulador. |
 | Uso real | 🔴 | Nunca se ha usado en un reloj real, contra un EH3D-SERVER real ni en una máquina. |
 | Documentación | 🟡 | README en ocho idiomas, alcance, requisitos, estado, política de seguridad y registro de cambios. |
 
@@ -106,7 +106,7 @@ cargo run -- logout --config watch.cfg
 
 ## 🧪 Pruebas
 
-`cargo test --workspace` ejecuta @N@ pruebas en un ordenador, contra el simulador y un servidor de prueba. La CI ejecuta la comprobación de formato, clippy con los avisos como errores y las pruebas en Linux y Windows, las pruebas y el lint de la aplicación Wear OS, un arranque de la aplicación en un emulador de reloj y las comprobaciones del repositorio y de sus imágenes.
+`cargo test --workspace` ejecuta 93 pruebas en un ordenador, contra el simulador y un servidor de prueba. La CI ejecuta la comprobación de formato, clippy con los avisos como errores y las pruebas en Linux y Windows, las pruebas y el lint de la aplicación Wear OS, un arranque de la aplicación en un emulador de reloj y las comprobaciones del repositorio y de sus imágenes.
 
 ```bash
 cargo test

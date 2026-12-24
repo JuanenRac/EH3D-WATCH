@@ -233,7 +233,9 @@ private fun ConfirmScreen(controller: Controller, machine: MachineRow?) {
 
 @Composable
 private fun ResultScreen(controller: Controller, lines: List<String>) {
+    val failed = controller.failure
     Page {
+        failure(failed)
         lines.forEach { line(it) }
         action(R.string.back, true) { controller.back() }
     }

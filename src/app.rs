@@ -222,14 +222,21 @@ fn run(request: &Request, lang: Lang, kept: &Kept) -> Result<Value, WatchError> 
     }
 }
 
-fn sentence(error: &WatchError, lang: Lang) -> &'static str {
+fn sentence(error: &WatchError, op: &str, lang: Lang) -> String {
     // the sentences of the errors do not depend on the server or on the settings
-    Watch::new(
+    let watch = Watch::new(
         crate::sim::Simulator::new(crate::sim::Scenario::Idle),
         Config::default(),
         lang,
-    )
-    .error_text(error)
+    );
+    let mut text = watch.error_text(error).to_string();
+    // an order that failed before there was a report: the person has to act on the machine
+    if matches!(op, "hold" | "stop_all") && matches!(error, WatchError::Link(_)) {
+        if let Some(unsure) = watch.stop_unsure_text(error) {
+            text = format!("{text} {unsure}");
+        }
+    }
+    text
 }
 
 /// Answers one request. The answer always has `ok`, `token` (the session to keep: empty when there is none) and, when it failed, `error` with `kind`, `code` and `message`.
@@ -256,7 +263,7 @@ pub fn handle(text: &str) -> String {
         }
         Err(error) => json!({
             "ok": false,
-            "error": { "kind": kind(&error), "code": error.code(), "message": sentence(&error, lang) },
+            "error": { "kind": kind(&error), "code": error.code(), "message": sentence(&error, &request.op, lang) },
         }),
     };
     answer["token"] = Value::String(kept.text());
@@ -314,6 +321,20 @@ mod tests {
         let answer = ask(setup("status"));
         assert_eq!(answer["error"]["kind"], "session");
         assert_eq!(answer["token"], "");
+    }
+
+    #[test]
+    fn an_order_that_could_not_leave_says_to_use_the_stop_button() {
+        let mut request = setup("stop_all");
+        request["pin"] = json!("eh3d-pin:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+        request["token"] = json!("t");
+        let answer = ask(request);
+        assert_eq!(answer["error"]["kind"], "link", "{answer}");
+        assert!(answer["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("stop button"));
+        assert_eq!(answer["token"], "t");
     }
 
     #[test]

@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-80-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-93-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturity: scaffolding">
 </p>
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library, a command line (`eh3d-watch`) and an application for Wear OS that uses the same logic. The Rust logic has @N@ tests that run on a computer; the CI builds the application and opens it on an emulator of a watch. By default the command line runs against a simulator; both can talk to EH3D-SERVER over HTTPS, which was tried only against a server made by the tests. Nothing has been tried on a real watch, against a real EH3D-SERVER or on a machine.
+**Honesty check - what actually runs today:** a Rust library, a command line (`eh3d-watch`) and an application for Wear OS that uses the same logic. The Rust logic has 93 tests that run on a computer; the CI builds the application and opens it on an emulator of a watch. By default the command line runs against a simulator; both can talk to EH3D-SERVER over HTTPS, which was tried only against a server made by the tests. Nothing has been tried on a real watch, against a real EH3D-SERVER or on a machine.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.2` |
 | Maturity | Scaffolding |
-| Tests | 80 |
+| Tests | 93 |
 | Stack | Rust, Kotlin (Wear OS application) |
 | On real hardware | No: only against a simulator |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Area | State | What it means here |
 |---|---|---|
 | Software | 🟡 | Library, command line and Wear OS application, with a simulator and an HTTPS link to the server. |
-| Tests | 🟡 | @N@ Rust tests pass (`cargo test`) against the simulator and a test server with its own certificate; the application has its own tests and is opened on an emulator by the CI. |
+| Tests | 🟡 | 93 Rust tests pass (`cargo test`) against the simulator and a test server with its own certificate; the application has its own tests and is opened on an emulator by the CI. |
 | Real use | 🔴 | Never run on a real watch, against a real EH3D-SERVER or on a machine. |
 | Documentation | 🟡 | README in eight languages, scope, requirements, status, security policy and changelog. |
 
@@ -106,7 +106,7 @@ cargo run -- logout --config watch.cfg
 
 ## 🧪 Testing
 
-`cargo test --workspace` runs @N@ tests on a computer, against the simulator and a test server. The CI runs the format check, clippy with warnings as errors and the tests on Linux and Windows, the tests and lint of the Wear OS application, a start of the application on an emulator of a watch and the checks of the repository and of its pictures.
+`cargo test --workspace` runs 93 tests on a computer, against the simulator and a test server. The CI runs the format check, clippy with warnings as errors and the tests on Linux and Windows, the tests and lint of the Wear OS application, a start of the application on an emulator of a watch and the checks of the repository and of its pictures.
 
 ```bash
 cargo test

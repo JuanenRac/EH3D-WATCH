@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-80-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-93-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="成熟度: 足場段階">
 </p>
 
 ---
 
-**正直な現状 - 今日実際に動くもの：** Rust ライブラリ、コマンドライン（`eh3d-watch`）、同じロジックを使う Wear OS アプリです。Rust のロジックにはコンピューター上で動くテストが @N@ 件あり、CI はアプリをビルドして腕時計のエミュレーターで起動します。コマンドラインは初期設定ではシミュレーターに対して動きます。どちらも HTTPS で EH3D-SERVER と通信できますが、試したのはテストが作るサーバーに対してだけです。実機の腕時計、実際の EH3D-SERVER、機械ではまだ何も試していません。
+**正直な現状 - 今日実際に動くもの：** Rust ライブラリ、コマンドライン（`eh3d-watch`）、同じロジックを使う Wear OS アプリです。Rust のロジックにはコンピューター上で動くテストが 93 件あり、CI はアプリをビルドして腕時計のエミュレーターで起動します。コマンドラインは初期設定ではシミュレーターに対して動きます。どちらも HTTPS で EH3D-SERVER と通信できますが、試したのはテストが作るサーバーに対してだけです。実機の腕時計、実際の EH3D-SERVER、機械ではまだ何も試していません。
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.0.2` |
 | 成熟度 | 足場段階 |
-| テスト | 80 |
+| テスト | 93 |
 | 技術構成 | Rust、Kotlin（Wear OS アプリ） |
 | 実機 | いいえ：シミュレーターに対してのみ |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | 分野 | 状態 | ここでの意味 |
 |---|---|---|
 | ソフトウェア | 🟡 | ライブラリ、コマンドライン、Wear OS アプリ。シミュレーターと、サーバーへの HTTPS 接続があります。 |
-| テスト | 🟡 | Rust のテスト @N@ 件が、シミュレーターと独自の証明書を持つテストサーバーに対して成功します（`cargo test`）。アプリには専用のテストがあり、CI がエミュレーターで起動します。 |
+| テスト | 🟡 | Rust のテスト 93 件が、シミュレーターと独自の証明書を持つテストサーバーに対して成功します（`cargo test`）。アプリには専用のテストがあり、CI がエミュレーターで起動します。 |
 | 実際の利用 | 🔴 | 実機の腕時計、実際の EH3D-SERVER、機械では一度も実行していません。 |
 | ドキュメント | 🟡 | 8 言語の README、適用範囲、要件、状態、セキュリティポリシー、変更履歴。 |
 
@@ -106,7 +106,7 @@ cargo run -- logout --config watch.cfg
 
 ## 🧪 テスト
 
-`cargo test --workspace` はコンピューター上で、シミュレーターとテストサーバーに対して @N@ 件のテストを実行します。CI は Linux と Windows で書式、警告をエラーにする clippy、テストを実行し、Wear OS アプリのテストと lint、腕時計エミュレーターでのアプリ起動、リポジトリと図のチェックも行います。
+`cargo test --workspace` はコンピューター上で、シミュレーターとテストサーバーに対して 93 件のテストを実行します。CI は Linux と Windows で書式、警告をエラーにする clippy、テストを実行し、Wear OS アプリのテストと lint、腕時計エミュレーターでのアプリ起動、リポジトリと図のチェックも行います。
 
 ```bash
 cargo test

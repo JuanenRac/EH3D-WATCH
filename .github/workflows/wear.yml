@@ -147,4 +147,8 @@ jobs:
           arch: x86_64
           profile: wearos_small_round
           working-directory: wear
-          script: chmod +x gradlew && ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          # the tests have to have run, not only to have not failed
+          script: |
+            chmod +x gradlew && ./gradlew --no-daemon :app:connectedDebugAndroidTest
+            grep -rh "<testsuite " app/build/outputs/androidTest-results/connected
+            grep -rq '<testsuite [^>]*tests="3"' app/build/outputs/androidTest-results/connected

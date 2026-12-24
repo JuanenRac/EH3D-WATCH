@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-80-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-93-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Reifegrad: Gerüst">
 </p>
 
 ---
 
-**Ehrliche Prüfung - was heute wirklich läuft:** eine Rust-Bibliothek, eine Kommandozeile (`eh3d-watch`) und eine Anwendung für Wear OS mit derselben Logik. Die Rust-Logik hat @N@ Tests, die auf einem Computer laufen; die CI baut die Anwendung und öffnet sie auf einem Uhren-Emulator. Standardmäßig arbeitet die Kommandozeile mit einem Simulator; beide können über HTTPS mit EH3D-SERVER sprechen, was nur gegen einen von den Tests erzeugten Server geprüft wurde. Nichts wurde auf einer echten Uhr, gegen einen echten EH3D-SERVER oder an einer Maschine ausprobiert.
+**Ehrliche Prüfung - was heute wirklich läuft:** eine Rust-Bibliothek, eine Kommandozeile (`eh3d-watch`) und eine Anwendung für Wear OS mit derselben Logik. Die Rust-Logik hat 93 Tests, die auf einem Computer laufen; die CI baut die Anwendung und öffnet sie auf einem Uhren-Emulator. Standardmäßig arbeitet die Kommandozeile mit einem Simulator; beide können über HTTPS mit EH3D-SERVER sprechen, was nur gegen einen von den Tests erzeugten Server geprüft wurde. Nichts wurde auf einer echten Uhr, gegen einen echten EH3D-SERVER oder an einer Maschine ausprobiert.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.2` |
 | Reifegrad | Gerüst |
-| Tests | 80 |
+| Tests | 93 |
 | Technik | Rust, Kotlin (Wear-OS-Anwendung) |
 | Auf echter Hardware | Nein: nur gegen einen Simulator |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Bereich | Status | Was das hier bedeutet |
 |---|---|---|
 | Software | 🟡 | Bibliothek, Kommandozeile und Wear-OS-Anwendung, mit Simulator und HTTPS-Verbindung zum Server. |
-| Tests | 🟡 | @N@ Rust-Tests bestehen (`cargo test`) gegen den Simulator und einen Testserver mit eigenem Zertifikat; die Anwendung hat eigene Tests und wird von der CI auf einem Emulator geöffnet. |
+| Tests | 🟡 | 93 Rust-Tests bestehen (`cargo test`) gegen den Simulator und einen Testserver mit eigenem Zertifikat; die Anwendung hat eigene Tests und wird von der CI auf einem Emulator geöffnet. |
 | Echter Einsatz | 🔴 | Nie auf einer echten Uhr, gegen einen echten EH3D-SERVER oder an einer Maschine gelaufen. |
 | Dokumentation | 🟡 | README in acht Sprachen, Umfang, Anforderungen, Status, Sicherheitsrichtlinie und Änderungsprotokoll. |
 
@@ -106,7 +106,7 @@ cargo run -- logout --config watch.cfg
 
 ## 🧪 Tests
 
-`cargo test --workspace` führt @N@ Tests auf einem Computer aus, gegen den Simulator und einen Testserver. Die CI prüft das Format, clippy mit Warnungen als Fehlern und die Tests unter Linux und Windows, die Tests und das Lint der Wear-OS-Anwendung, einen Start der Anwendung auf einem Uhren-Emulator sowie das Repository und seine Bilder.
+`cargo test --workspace` führt 93 Tests auf einem Computer aus, gegen den Simulator und einen Testserver. Die CI prüft das Format, clippy mit Warnungen als Fehlern und die Tests unter Linux und Windows, die Tests und das Lint der Wear-OS-Anwendung, einen Start der Anwendung auf einem Uhren-Emulator sowie das Repository und seine Bilder.
 
 ```bash
 cargo test

@@ -134,7 +134,8 @@ class Controller(
         val machine = question.machine
         val op = if (machine == null) Op.StopAll else Op.Hold
         run(op, Extra(machine = machine?.id.orEmpty(), confirmed = true)) {
-            screen = if (it.ok) Screen.Result(it.lines) else if (it.failure == Failure.Session) Screen.Login else Screen.Result(listOf(it.message))
+            // a failed order has no lines: the screen shows its failure
+            screen = if (!it.ok && it.failure == Failure.Session) Screen.Login else Screen.Result(it.lines)
         }
     }
 
