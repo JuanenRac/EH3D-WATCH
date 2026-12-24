@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line (`eh3d-watch`) with 80 tests that run on a computer: it shows the state of the machines, can ask for a soft hold of a job and can ask the server to pause the job of every machine ("pause all"). By default it runs against a simulator; it can also talk to EH3D-SERVER over HTTPS, which was tried only against a server made by the tests. It has never run on a watch, against a real EH3D-SERVER or on a machine, and there is no application for a watch yet.
+**Honesty check - what actually runs today:** a Rust library, a command line (`eh3d-watch`) and an application for Wear OS that uses the same logic. The Rust logic has @N@ tests that run on a computer; the CI builds the application and opens it on an emulator of a watch. By default the command line runs against a simulator; both can talk to EH3D-SERVER over HTTPS, which was tried only against a server made by the tests. Nothing has been tried on a real watch, against a real EH3D-SERVER or on a machine.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 | Version | `0.0.2` |
 | Maturity | Scaffolding |
 | Tests | 80 |
-| Stack | Rust |
+| Stack | Rust, Kotlin (Wear OS application) |
 | On real hardware | No: only against a simulator |
 
 **Jump to:** [Overview](#-overview) · [Architecture](#-architecture) · [Quick start](#-quick-start) · [Testing](#-testing) · [Repository Structure](#-repository-structure) · [Related Projects](#-related-projects)
@@ -48,9 +48,9 @@ GPL-3.0-or-later - see LICENSE
 
 | Area | State | What it means here |
 |---|---|---|
-| Software | 🟡 | Library and command line with a simulator and an HTTPS link to the server; no application for a watch. |
-| Tests | 🟡 | 80 tests pass (`cargo test`) against the simulator and a test server with its own certificate, with damaged answers and every refusal of the server. |
-| Real use | 🔴 | Never run on a watch, against a real EH3D-SERVER or on a machine. |
+| Software | 🟡 | Library, command line and Wear OS application, with a simulator and an HTTPS link to the server. |
+| Tests | 🟡 | @N@ Rust tests pass (`cargo test`) against the simulator and a test server with its own certificate; the application has its own tests and is opened on an emulator by the CI. |
+| Real use | 🔴 | Never run on a real watch, against a real EH3D-SERVER or on a machine. |
 | Documentation | 🟡 | README in eight languages, scope, requirements, status, security policy and changelog. |
 
 ## 🎯 Overview
@@ -61,11 +61,11 @@ A deliberately small program. The simulator of the server is the default:
 * Asks the server to hold (pause) the job of a machine (`eh3d-watch hold MACHINE --yes`). It is off by default (`soft_hold_enabled = 0` in the settings), asks for a confirmation and never sends a stop or an emergency stop.
 * "Pause all": asks the server to pause the job of every machine (`eh3d-watch stop-all --yes`). It is off by default (`software_stop_enabled = 0`), always asks for `--yes`, never cancels a job or asks for a stop, sends nothing to a machine that cannot be paused and shows how each machine ended, the unconfirmed ones first. **It is not an emergency stop and does not replace the physical stop button.**
 
-By default nothing is connected to. With `transport = server` the watch talks to EH3D-SERVER directly over the network (see Quick start). Every sentence is in eight languages and every tuned value is in `watch.default.cfg`.
+By default nothing is connected to. With `transport = server` the watch talks to EH3D-SERVER directly over the network (see Quick start). Every sentence is in eight languages and every tuned value is in `watch.default.cfg`. The Wear OS application always talks to a server.
 
 ## 🧩 Role in EH3D
 
-EH3D-WATCH is meant to be the wrist screen of the EH3D workshop, a much smaller companion of the phone apps that talks to EH3D-SERVER.
+EH3D-WATCH is the wrist screen of the EH3D workshop, a much smaller companion of the phone apps that talks to EH3D-SERVER.
 
 ## 🏛️ Architecture
 
@@ -73,7 +73,7 @@ EH3D-WATCH is meant to be the wrist screen of the EH3D workshop, a much smaller 
   <img src="images/architecture.svg" alt="EH3D-WATCH architecture: who uses it, what it holds and where the answers come from" width="100%">
 </p>
 
-The command line asks the watch logic, which is answered by the built-in simulator or, when the settings say so, by EH3D-SERVER over HTTPS. The interface of the server is followed from its code and documentation and has not been tried against a running EH3D-SERVER. The picture is drawn from `docs/architecture.json` and checked against the code.
+The command line asks the watch logic, which is answered by the built-in simulator or, when the settings say so, by EH3D-SERVER over HTTPS. The interface of the server is followed from its code and documentation and has not been tried against a running EH3D-SERVER. The picture is drawn from `docs/architecture.json` and checked against the code. The Wear OS application asks the same logic.
 
 ## 🚀 Quick start
 
@@ -102,9 +102,11 @@ cargo run -- status --config watch.cfg
 cargo run -- logout --config watch.cfg
 ```
 
+**On a watch (Wear OS 3 or later).** The CI workflow `EH3D Wear OS` leaves two files: a debug APK, which can be installed for a try (`adb install EH3D-WATCH-wear-debug.apk`), and a release APK without a signature, which is signed before it is published. On the watch, write the `https://` address of the server, the fingerprint of its certificate (64 hexadecimal digits, or the `eh3d-pin:` text) and the key of a station of the application `watch`; then log in. Pausing a job and "pause all" are off until you switch them on under Options, and each order asks for a confirmation on the screen. The set-up and the session are sealed with the keystore of the watch and the password is not kept.
+
 ## 🧪 Testing
 
-`cargo test` runs 80 tests on a computer, against the simulator and a test server. The CI runs the format check, clippy with warnings as errors and the tests on Linux and Windows, and the checks of the repository and of its pictures.
+`cargo test --workspace` runs @N@ tests on a computer, against the simulator and a test server. The CI runs the format check, clippy with warnings as errors and the tests on Linux and Windows, the tests and lint of the Wear OS application, a start of the application on an emulator of a watch and the checks of the repository and of its pictures.
 
 ```bash
 cargo test
@@ -113,7 +115,7 @@ python -I tools/ci_validate.py
 
 ## 🏗️ Build & Release
 
-The version lives in `Cargo.toml` and in `eh3d.project.json`, and each version has its entry in [CHANGELOG.md](CHANGELOG.md). `cargo build --release` builds the library and the `eh3d-watch` program for a computer; there is no application or package for a watch.
+The version lives in `Cargo.toml` and in `eh3d.project.json`, and each version has its entry in [CHANGELOG.md](CHANGELOG.md). `cargo build --release` builds the library and the `eh3d-watch` program for a computer; the Wear OS application (folder `wear/`) takes the same version and is built by the CI, which holds no signing key.
 
 ## 📂 Repository Structure
 
@@ -131,9 +133,11 @@ EH3D-WATCH/
 │   ├── watch.rs fleet.rs stop.rs                screen, soft hold, pause all and fleet reading
 │   ├── sim.rs server.rs transport.rs            simulator, link to the server and how it is asked
 │   ├── config.rs lang.rs error.rs               settings, eight languages and error codes
+│   ├── app.rs pin.rs                            requests of the watch application and the pairing pin
 │   └── lib.rs                                   the root of the library
 ├── docs/                                        scope, requirements, status, ideas and picture data
-├── tests/                                       check of the register of requirements
+├── wear/                                        the Wear OS application and its door to the logic
+├── tests/                                       server link and requirements tests
 ├── tools/                                       repository check and picture tools
 ├── images/                                      banner and the two pictures
 ├── .github/                                     CI workflows, issue and pull request templates
@@ -151,11 +155,11 @@ EH3D-WATCH/
 
 **Known limits today**
 
-* No watch application; the link to the server was tried only against a test server, never against a real EH3D-SERVER or a machine. The pinned certificate has to stay the same: a proxy that renews it often breaks the link until the new fingerprint is written.
+* The Wear OS application was never used on a real watch: typing on it, the network through the phone or the Wi-Fi of the watch and the names ending in `.local` are not checked. The link to the server was tried only against a test server, never against a real EH3D-SERVER or a machine. A pinned certificate has to stay the same: a proxy that renews it often breaks the link, unless the public key or the authority is pinned with `eh3d-pin:` in the application.
 
 **Next**
 
-* Choose the watch platform, then try the link against a real server (see [Not yet](docs/NOT_YET.md)).
+* Try the application on a real watch against a real server (see [Not yet](docs/NOT_YET.md)).
 
 ## 🌍 Languages
 

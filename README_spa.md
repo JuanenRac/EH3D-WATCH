@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Comprobación de honestidad - lo que funciona hoy:** una biblioteca Rust y un programa de línea de órdenes (`eh3d-watch`) con 80 pruebas que se ejecutan en un ordenador: muestra el estado de las máquinas, puede pedir una pausa suave de un trabajo y puede pedir al servidor que pause el trabajo de todas las máquinas («pausar todo»). De serie funciona contra un simulador; también puede hablar con EH3D-SERVER por HTTPS, lo que solo se ha probado contra un servidor creado por las pruebas. Nunca se ha ejecutado en un reloj, contra un EH3D-SERVER real ni en una máquina, y todavía no hay ninguna aplicación para reloj.
+**Comprobación honesta - lo que funciona hoy de verdad:** una biblioteca Rust, una línea de órdenes (`eh3d-watch`) y una aplicación para Wear OS que usa la misma lógica. La lógica en Rust tiene @N@ pruebas que se ejecutan en un ordenador; la CI compila la aplicación y la abre en un emulador de reloj. De serie, la línea de órdenes trabaja contra un simulador; ambas pueden hablar con EH3D-SERVER por HTTPS, algo probado solo contra un servidor creado por las pruebas. No se ha probado nada en un reloj real, contra un EH3D-SERVER real ni en una máquina.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 | Versión | `0.0.2` |
 | Madurez | Andamiaje |
 | Pruebas | 80 |
-| Pila tecnológica | Rust |
+| Pila tecnológica | Rust, Kotlin (aplicación Wear OS) |
 | En hardware real | No: solo contra un simulador |
 
 **Ir a:** [Resumen](#-resumen) · [Arquitectura](#-arquitectura) · [Inicio rápido](#-inicio-rápido) · [Pruebas](#-pruebas) · [Estructura del repositorio](#-estructura-del-repositorio) · [Proyectos relacionados](#-proyectos-relacionados)
@@ -48,9 +48,9 @@ GPL-3.0-or-later - see LICENSE
 
 | Área | Estado | Qué significa aquí |
 |---|---|---|
-| Software | 🟡 | Biblioteca y línea de órdenes con simulador y enlace HTTPS con el servidor; no hay aplicación para reloj. |
-| Pruebas | 🟡 | Pasan 80 pruebas (`cargo test`) contra el simulador y un servidor de prueba con su propio certificado, con respuestas dañadas y cada rechazo del servidor. |
-| Uso real | 🔴 | Nunca se ha ejecutado en un reloj, contra un EH3D-SERVER real ni en una máquina. |
+| Software | 🟡 | Biblioteca, línea de órdenes y aplicación Wear OS, con simulador y enlace HTTPS con el servidor. |
+| Pruebas | 🟡 | Pasan @N@ pruebas de Rust (`cargo test`) contra el simulador y un servidor de prueba con su propio certificado; la aplicación tiene sus pruebas y la CI la abre en un emulador. |
+| Uso real | 🔴 | Nunca se ha usado en un reloj real, contra un EH3D-SERVER real ni en una máquina. |
 | Documentación | 🟡 | README en ocho idiomas, alcance, requisitos, estado, política de seguridad y registro de cambios. |
 
 ## 🎯 Resumen
@@ -61,11 +61,11 @@ Un programa deliberadamente pequeño. El simulador del servidor es lo que viene 
 * Pide al servidor que pause el trabajo de una máquina (`eh3d-watch hold MÁQUINA --yes`). Está desactivado de serie (`soft_hold_enabled = 0` en los ajustes), pide confirmación y nunca envía una parada ni una parada de emergencia.
 * «Pausar todo»: pide al servidor que pause el trabajo de todas las máquinas (`eh3d-watch stop-all --yes`). Está desactivado de serie (`software_stop_enabled = 0`), siempre pide `--yes`, nunca cancela un trabajo ni pide una parada, no envía nada a una máquina que no se puede pausar y muestra cómo ha quedado cada máquina, primero las que no están confirmadas. **No es una parada de emergencia y no sustituye al pulsador físico.**
 
-De serie no se conecta a nada. Con `transport = server` el reloj habla directamente con EH3D-SERVER por la red (ver Inicio rápido). Cada frase está en ocho idiomas y cada valor ajustable está en `watch.default.cfg`.
+De serie no se conecta a nada. Con `transport = server` el reloj habla directamente con EH3D-SERVER por la red (ver Inicio rápido). Cada frase está en ocho idiomas y cada valor ajustable está en `watch.default.cfg`. La aplicación Wear OS habla siempre con un servidor.
 
 ## 🧩 Papel en EH3D
 
-EH3D-WATCH quiere ser la pantalla de muñeca del taller EH3D, un acompañante mucho más pequeño de las apps de móvil que habla con EH3D-SERVER.
+EH3D-WATCH es la pantalla de muñeca del taller EH3D, un compañero mucho más pequeño de las apps del móvil que habla con EH3D-SERVER.
 
 ## 🏛️ Arquitectura
 
@@ -73,7 +73,7 @@ EH3D-WATCH quiere ser la pantalla de muñeca del taller EH3D, un acompañante mu
   <img src="images/architecture.svg" alt="Arquitectura de EH3D-WATCH: quién lo usa, qué contiene y de dónde vienen las respuestas" width="100%">
 </p>
 
-La línea de órdenes pregunta a la lógica del reloj, a la que responde el simulador incorporado o, si los ajustes lo dicen, EH3D-SERVER por HTTPS. La interfaz del servidor se sigue a partir de su código y documentación y no se ha probado contra un EH3D-SERVER en marcha. La imagen se dibuja a partir de `docs/architecture.json` y se comprueba contra el código.
+La línea de órdenes pregunta a la lógica del reloj, a la que responde el simulador incorporado o, si los ajustes lo dicen, EH3D-SERVER por HTTPS. La interfaz del servidor se sigue a partir de su código y documentación y no se ha probado contra un EH3D-SERVER en marcha. La imagen se dibuja a partir de `docs/architecture.json` y se comprueba contra el código. La aplicación Wear OS pregunta a la misma lógica.
 
 ## 🚀 Inicio rápido
 
@@ -102,9 +102,11 @@ cargo run -- status --config watch.cfg
 cargo run -- logout --config watch.cfg
 ```
 
+**En un reloj (Wear OS 3 o posterior).** El flujo de CI `EH3D Wear OS` deja dos archivos: un APK de depuración, que se puede instalar para probar (`adb install EH3D-WATCH-wear-debug.apk`), y un APK de release sin firmar, que se firma antes de publicarlo. En el reloj, escribe la dirección `https://` del servidor, la huella de su certificado (64 dígitos hexadecimales, o el texto `eh3d-pin:`) y la clave de una estación de la aplicación `watch`; después inicia sesión. Pausar un trabajo y «pausar todo» están desactivados hasta que los actives en Opciones, y cada orden pide confirmación en la pantalla. La configuración y la sesión se sellan con el almacén de claves del reloj y la contraseña no se guarda.
+
 ## 🧪 Pruebas
 
-`cargo test` ejecuta 80 pruebas en un ordenador, contra el simulador y un servidor de prueba. La CI pasa la comprobación de formato, clippy con los avisos como errores y las pruebas en Linux y Windows, además de las comprobaciones del repositorio y de sus imágenes.
+`cargo test --workspace` ejecuta @N@ pruebas en un ordenador, contra el simulador y un servidor de prueba. La CI ejecuta la comprobación de formato, clippy con los avisos como errores y las pruebas en Linux y Windows, las pruebas y el lint de la aplicación Wear OS, un arranque de la aplicación en un emulador de reloj y las comprobaciones del repositorio y de sus imágenes.
 
 ```bash
 cargo test
@@ -113,7 +115,7 @@ python -I tools/ci_validate.py
 
 ## 🏗️ Compilación y publicación
 
-La versión está en `Cargo.toml` y en `eh3d.project.json`, y cada versión tiene su entrada en [CHANGELOG.md](CHANGELOG.md). `cargo build --release` compila la biblioteca y el programa `eh3d-watch` para un ordenador; no hay aplicación ni paquete para reloj.
+La versión está en `Cargo.toml` y en `eh3d.project.json`, y cada versión tiene su entrada en [CHANGELOG.md](CHANGELOG.md). `cargo build --release` compila la biblioteca y el programa `eh3d-watch` para un ordenador; la aplicación Wear OS (carpeta `wear/`) toma la misma versión y la compila la CI, que no tiene ninguna clave de firma.
 
 ## 📂 Estructura del repositorio
 
@@ -131,9 +133,11 @@ EH3D-WATCH/
 │   ├── watch.rs fleet.rs stop.rs                pantalla, pausa suave, pausar todo y lectura de la flota
 │   ├── sim.rs server.rs transport.rs            simulador, enlace con el servidor y cómo se le pregunta
 │   ├── config.rs lang.rs error.rs               ajustes, ocho idiomas y códigos de error
+│   ├── app.rs pin.rs                            peticiones de la aplicación del reloj y la huella de emparejamiento
 │   └── lib.rs                                   la raíz de la biblioteca
 ├── docs/                                        alcance, requisitos, estado, ideas y datos de las imágenes
-├── tests/                                       prueba del registro de requisitos
+├── wear/                                        la aplicación Wear OS y su puerta a la lógica
+├── tests/                                       pruebas del enlace y los requisitos
 ├── tools/                                       comprobación del repositorio y herramientas de imágenes
 ├── images/                                      banner y las dos imágenes
 ├── .github/                                     flujos de CI y plantillas de issues y pull requests
@@ -151,11 +155,11 @@ EH3D-WATCH/
 
 **Límites conocidos hoy**
 
-* No hay aplicación de reloj; el enlace con el servidor solo se ha probado contra un servidor de prueba, nunca contra un EH3D-SERVER real ni una máquina. El certificado fijado tiene que mantenerse: un proxy que lo renueve a menudo corta el enlace hasta que se escriba la huella nueva.
+* La aplicación Wear OS nunca se ha usado en un reloj real: no se ha comprobado cómo se escribe en él, la red a través del móvil o del Wi-Fi del reloj ni los nombres terminados en `.local`. El enlace con el servidor se probó solo contra un servidor de prueba, nunca contra un EH3D-SERVER real ni una máquina. Un certificado fijado tiene que seguir siendo el mismo: un proxy que lo renueva a menudo rompe el enlace, salvo que en la aplicación se fije la clave pública o la autoridad con `eh3d-pin:`.
 
 **Siguiente**
 
-* Elegir la plataforma de reloj y después probar el enlace contra un servidor real (ver [Pendiente](docs/NOT_YET.md)).
+* Probar la aplicación en un reloj real contra un servidor real (ver [Not yet](docs/NOT_YET.md)).
 
 ## 🌍 Idiomas
 

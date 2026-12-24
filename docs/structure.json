@@ -86,6 +86,20 @@
           "tree_name": "config.rs lang.rs error.rs"
         },
         {
+          "name": "app.rs  pin.rs",
+          "desc": {
+            "en": "requests of the watch application and the pairing pin",
+            "es": "peticiones de la aplicación del reloj y la huella de emparejamiento",
+            "de": "Anfragen der Uhr-Anwendung und der Kopplungs-Pin",
+            "fr": "requêtes de l'application de la montre et pin d'appairage",
+            "it": "richieste dell'app dell'orologio e pin di abbinamento",
+            "ja": "腕時計アプリの要求とペアリング用ピン",
+            "zh": "手表应用的请求与配对指纹",
+            "pt": "pedidos da aplicação do relógio e pin de emparelhamento"
+          },
+          "tree_name": "app.rs pin.rs"
+        },
+        {
           "name": "lib.rs",
           "desc": {
             "en": "the root of the library",
@@ -129,16 +143,29 @@
           }
         },
         {
+          "name": "wear/",
+          "desc": {
+            "en": "the Wear OS application and its door to the logic",
+            "es": "la aplicación Wear OS y su puerta a la lógica",
+            "de": "die Wear-OS-Anwendung und ihr Zugang zur Logik",
+            "fr": "l'application Wear OS et son accès à la logique",
+            "it": "l'applicazione Wear OS e il suo accesso alla logica",
+            "ja": "Wear OS アプリとロジックへの入口",
+            "zh": "Wear OS 应用及其访问逻辑的入口",
+            "pt": "a aplicação Wear OS e a sua porta para a lógica"
+          }
+        },
+        {
           "name": "tests/",
           "desc": {
-            "en": "check of the register of requirements",
-            "es": "prueba del registro de requisitos",
-            "de": "Test des Anforderungsregisters",
-            "fr": "test du registre des exigences",
-            "it": "test del registro dei requisiti",
-            "ja": "要件一覧のテスト",
-            "zh": "需求登记表测试",
-            "pt": "teste do registo de requisitos"
+            "en": "server link and requirements tests",
+            "es": "pruebas del enlace y los requisitos",
+            "de": "Tests: Verbindung, Anforderungen",
+            "fr": "tests de liaison et d'exigences",
+            "it": "test di collegamento e requisiti",
+            "ja": "接続と要件のテスト",
+            "zh": "连接与需求测试",
+            "pt": "testes da ligação e requisitos"
           }
         },
         {

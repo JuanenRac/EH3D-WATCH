@@ -2,15 +2,16 @@
 
 ## Current state
 
-EH3D-WATCH is early code on a computer: a Rust library and a command line (`status`, `hold`, `stop-all`, `login`, `logout`, `discover`, `scenarios`, `settings`) that show the state of the machines, can ask for a soft hold of a job and can ask for a pause of every job ("pause all", not an emergency stop). The hold and "pause all" are off by default and ask for a confirmation. The simulator is the default; the link to EH3D-SERVER (HTTPS, pinned certificate, registered station) was tried only against a server made by the tests. Nothing was tried on a watch, on a real server or on a machine.
+EH3D-WATCH is early code on a computer: a Rust library and a command line (`status`, `hold`, `stop-all`, `login`, `logout`, `discover`, `scenarios`, `settings`) that show the state of the machines, can ask for a soft hold of a job and can ask for a pause of every job ("pause all", not an emergency stop). The hold and "pause all" are off by default and ask for a confirmation. The simulator is the default; the link to EH3D-SERVER (HTTPS, pinned certificate, registered station) was tried only against a server made by the tests. An application for Wear OS (folder `wear/`) runs the same logic; the CI builds it (debug APK and unsigned release APK), runs its tests and opens it on an emulator of a watch. Nothing was tried on a real watch, on a real server or on a machine.
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 25 requirements: 22 implemented, 1 prototype, 2 planned and 0 validated. By progress: 22 done, 1 partial, 0 pending and 2 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 29 requirements: 26 implemented, 1 prototype, 2 planned and 0 validated. By progress: 26 done, 1 partial, 0 pending and 2 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 
-* Which watch platform the first real application targets, how it keeps the session and the station key, and how a person types a password on it.
+* How typing the address, the fingerprint and the key feels on a real watch, and whether pairing by another way is worth it.
+* Whether the application should look again by itself while it is open (it looks when it is opened and when asked).
 * Whether a hold should also be offered for a job that waits for the operator.
 
 ## What it needs from other repositories
@@ -20,4 +21,4 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 ## Known technical debt and omitted tests
 
 * The tests build their own answers, also in the test server, and never touch a real EH3D-SERVER. The mDNS search on a real network is not tested here (it is tested in EH3D-COMMON).
-* No test shows a screen of a watch: there is none. The register names the tests that will show an application on a watch, a real server and a held job on a machine as `planned:`.
+* The application is only opened on an emulator: no test looks at its screens or talks to a server from it. The register names the tests that will show it on a real watch, a real server and a held job on a machine as `planned:`.

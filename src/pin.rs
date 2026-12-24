@@ -288,7 +288,7 @@ mod tests {
         for bad in ["", "ab", "zz", &"a".repeat(63)] {
             assert!(parse(bad, "https://cm5.local").is_err(), "{bad}");
         }
-        let five = vec![hex.as_str(); 5].join(",");
+        let five = [hex.as_str(); 5].join(",");
         assert!(parse(&five, "https://cm5.local").is_err());
     }
 

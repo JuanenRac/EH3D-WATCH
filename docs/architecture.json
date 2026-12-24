@@ -2,7 +2,7 @@
   "repo": "EH3D-WATCH",
   "ecosystem": "eh3d",
   "tagline": "State, soft hold and pause all: simulator or server.",
-  "description": "A person uses the command line of EH3D-WATCH, which reads the settings and asks the watch logic for one line per machine, for a soft hold of a job or for a pause of the job of every machine. The answers come from a built-in simulator of the server or, when the settings say so, from EH3D-SERVER over HTTPS; no real server, watch or machine has been tried.",
+  "description": "A person uses the command line of EH3D-WATCH, which reads the settings or the Wear OS application, and asks the watch logic for one line per machine, for a soft hold of a job or for a pause of the job of every machine. The answers come from a built-in simulator of the server or, when the settings say so, from EH3D-SERVER over HTTPS; no real server, watch or machine has been tried.",
   "columns": [
     "WHO USES IT",
     "THIS REPOSITORY",
@@ -15,23 +15,26 @@
       "level": "external",
       "title": "A person",
       "lines": [
-        "at a terminal; there is",
-        "no watch application"
+        "at a terminal or with",
+        "a Wear OS watch"
       ]
     },
     {
       "id": "cli",
       "column": 1,
       "level": "tested",
-      "title": "Command line",
+      "title": "Terminal or Wear OS",
       "lines": [
-        "status, hold, stop-all,",
-        "settings, eight languages"
+        "command line, and an app",
+        "tried on an emulator"
       ],
       "code": [
         "src/cli.rs",
         "src/main.rs",
-        "src/lang.rs"
+        "src/lang.rs",
+        "src/app.rs",
+        "src/pin.rs",
+        "wear/bridge/src/lib.rs"
       ]
     },
     {
@@ -125,5 +128,5 @@
     "config": "chosen by the settings",
     "external": "outside this repository"
   },
-  "footer": "Never run on a watch, against a real server or on a machine."
+  "footer": "Never run on a real watch, against a real server or on a machine."
 }
