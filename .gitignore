@@ -18,3 +18,21 @@ Thumbs.db
 .DS_Store
 .idea/
 .vscode/
+
+# the Android project of the watch application
+wear/.gradle/
+wear/.kotlin/
+wear/local.properties
+wear/app/src/main/jniLibs/
+*.apk
+*.jks
+*.keystore
+
+# the Android project of the watch application
+wear/.gradle/
+wear/.kotlin/
+wear/local.properties
+wear/app/src/main/jniLibs/
+*.apk
+*.jks
+*.keystore

@@ -1,6 +1,6 @@
 # EH3D-WATCH: scope
 
-Status: **early code**. EH3D-WATCH is a small library and command line that show the state of the machines of the workshop and can ask the server to hold a job or to pause the job of every machine. By default it runs against a simulator of the server; it can also talk to EH3D-SERVER over HTTPS, which was tried only against a server made by the tests. No watch, no real EH3D-SERVER and no machine is involved. This page says what it is for, what it will not do and where it sits among the other programs of the suite.
+Status: **early code**. EH3D-WATCH is a small library and command line that show the state of the machines of the workshop and can ask the server to hold a job or to pause the job of every machine. By default it runs against a simulator of the server; it can also talk to EH3D-SERVER over HTTPS, which was tried only against a server made by the tests. There is also an application for Wear OS that runs the same logic; it was built and opened on an emulator only. No real watch, no real EH3D-SERVER and no machine is involved. This page says what it is for, what it will not do and where it sits among the other programs of the suite.
 
 ## Purpose
 
@@ -15,14 +15,15 @@ The wrist screen of the workshop, deliberately small: look at the machines witho
 * Keeps every tuned value (the width of the screen, the limits of what it reads, the hold switches) in a settings file with the safe value as the default.
 * Runs, by default, against a simulator of the server that plays the situations a watch meets: idle, busy, waiting, held, no link, no login, a login that may only look, a job that cannot be held, an answer that is not JSON, a pause of everything that not every machine takes and a Bambu printer that takes a pause.
 * With `transport = server`, talks to EH3D-SERVER directly: HTTPS only, to a certificate pinned by its fingerprint; the watch is a registered station of the application `watch`; a person logs in and only the session is kept; a request that failed on the network is tried again (a `POST` only when nothing was sent); and with `server_mdns = on` a server that cannot be connected to is looked for on the local network and used only if it proves the pinned certificate.
+* On a watch (Wear OS 3 or later), the application shows the same machines and asks the same pauses, each off until switched on and confirmed on the screen. The set-up (address, fingerprint or `eh3d-pin:` text, key of a station of the application `watch`) is typed on the watch; the set-up and the session are sealed with the keystore of the watch. An `eh3d-pin:` pins a public key: before each request a TLS handshake that sends nothing finds the certificate that has it.
 
 ## What it will not do
 
 * It is never an emergency stop and never replaces the stop button. A hold is a request: the machine may keep moving until the end of the hole or the path, and the sentence says so. After "pause all" it says that a job is paused only when the server answers so; a paused machine may keep its spindle turning or its heaters on. A failed pause says that it may not have arrived.
 * It does not resume, cancel or start a job, and it does not release a latched machine.
 * It never talks to a server without HTTPS and a pinned certificate, and no setting turns the pinning off.
-* It never keeps a password. The session of the server is kept in one file of the user and the key of the station in the settings file; `logout` removes the session.
-* It is not an application for a watch yet: no Wear OS or watchOS code exists, and nothing was shown on a watch.
+* It never keeps a password. On a computer the session of the server is kept in one file of the user and the key of the station in the settings file; on a watch both are sealed with its keystore. `logout` removes the session.
+* There is no watchOS application, and nothing was shown on a real watch.
 * It does not claim that anything was proven on a real server or machine: the evidence of every capability is `simulator` or `host-test`.
 
 ## Where it sits

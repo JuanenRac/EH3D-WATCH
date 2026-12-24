@@ -1,0 +1,349 @@
+// =============================================================================
+// EH3D-WATCH - src/app.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What the application on the watch asks of the watch logic: one request in JSON, one answer in JSON ([`handle`]). The application keeps what it is given (the set-up of the
+//! server and the session, both sealed by the watch) and gives it back with each request; nothing is written to a file here. The requests are `check`, `login`, `status`,
+//! `hold`, `stop_all` and `logout`. None of them starts, resumes, moves, heats or fires anything: the only orders are pauses.
+
+use crate::config::Config;
+use crate::error::WatchError;
+use crate::lang::Lang;
+use crate::pin::{self, Pin};
+use crate::server::Server;
+use crate::watch::Watch;
+use eh3d_serverclient::{Secret, Settings, TokenStore};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+/// The longest request that is read, in bytes.
+pub const MAX_REQUEST_BYTES: usize = 16_384;
+
+/// The width of a line of the answers: the screen of the watch wraps the text itself.
+const LINE_CHARS: usize = 120;
+
+/// One request of the application.
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct Request {
+    op: String,
+    lang: String,
+    address: String,
+    pin: String,
+    station_key: String,
+    token: String,
+    name: String,
+    password: String,
+    machine: String,
+    confirmed: bool,
+    soft_hold: bool,
+    pause_all: bool,
+    renew: bool,
+}
+
+/// The session, kept in memory only for the length of one request.
+#[derive(Clone, Default)]
+struct Kept(Arc<Mutex<Option<String>>>);
+
+impl Kept {
+    fn text(&self) -> String {
+        self.0
+            .lock()
+            .ok()
+            .and_then(|t| t.clone())
+            .unwrap_or_default()
+    }
+}
+
+impl TokenStore for Kept {
+    fn load(&self) -> Option<Secret> {
+        let text = self.text();
+        (!text.is_empty()).then(|| Secret::new(text))
+    }
+
+    fn save(&self, token: &Secret) -> Result<(), String> {
+        let mut kept = self
+            .0
+            .lock()
+            .map_err(|_| "the session cannot be kept".to_string())?;
+        *kept = Some(token.expose().to_string());
+        Ok(())
+    }
+
+    fn clear(&self) {
+        if let Ok(mut kept) = self.0.lock() {
+            *kept = None;
+        }
+    }
+}
+
+/// What kind of failure it is, so that the application can say what to do about it.
+fn kind(error: &WatchError) -> &'static str {
+    match error {
+        WatchError::Link(why) if why.contains("not a pinned one") => "pin",
+        WatchError::Link(_) => "link",
+        WatchError::NotLoggedIn => "session",
+        WatchError::Server { status: 401, code } if code == "bad_credentials" => "credentials",
+        WatchError::Server { status: 401, .. } => "session",
+        WatchError::Config(why) if why.contains("application watch") => "station",
+        WatchError::Config(_) => "setup",
+        _ => "other",
+    }
+}
+
+fn settings(request: &Request) -> Result<Config, WatchError> {
+    let mut server: Settings = Config::default().server;
+    let set = |server: &mut Settings, key: &str, value: &str| {
+        server
+            .set(key, value)
+            .map(|_| ())
+            .map_err(|e| WatchError::Config(e.to_string()))
+    };
+    set(&mut server, "server_address", &request.address)?;
+    set(&mut server, "server_station_key", &request.station_key)?;
+    let pin = match pin::parse(&request.pin, &request.address)? {
+        Pin::Certificate(text) => text,
+        Pin::Key(key) => pin::certificate_for_key(
+            &request.address,
+            &key,
+            Duration::from_secs(server.server_timeout_s),
+        )?,
+    };
+    set(&mut server, "server_tls_pin", &pin)?;
+    if request.station_key.trim().is_empty() {
+        return Err(WatchError::Config(
+            "server_station_key is empty".to_string(),
+        ));
+    }
+    Ok(Config {
+        line_chars: LINE_CHARS,
+        transport: "server".to_string(),
+        soft_hold_enabled: request.soft_hold,
+        // the confirmation is not a choice of the application
+        confirm_required: true,
+        software_stop_enabled: request.pause_all,
+        server,
+        ..Config::default()
+    })
+}
+
+/// The set-up alone, checked without talking to the server: the address, the form of the pin and the key.
+fn check(request: &Request) -> Result<(), WatchError> {
+    let mut server = Settings::default();
+    let bad = |e: eh3d_serverclient::SettingError| WatchError::Config(e.to_string());
+    server
+        .set("server_address", &request.address)
+        .map_err(bad)?;
+    server
+        .set("server_station_key", &request.station_key)
+        .map_err(bad)?;
+    pin::parse(&request.pin, &request.address)?;
+    if pin::host_of(&request.address).is_none() || request.station_key.trim().is_empty() {
+        return Err(WatchError::Config(
+            "an https:// address and the key of the station are needed".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+fn run(request: &Request, lang: Lang, kept: &Kept) -> Result<Value, WatchError> {
+    if request.op == "check" {
+        check(request)?;
+        return Ok(json!({}));
+    }
+    if !matches!(
+        request.op.as_str(),
+        "login" | "status" | "hold" | "stop_all" | "logout"
+    ) {
+        return Err(WatchError::Usage("unknown request".to_string()));
+    }
+    let config = settings(request)?;
+    let mut server = Server::new(&config, Box::new(kept.clone()))?;
+    match request.op.as_str() {
+        "login" => {
+            server.login(&request.name, &request.password)?;
+            return Ok(json!({}));
+        }
+        "logout" => {
+            let result = server.logout();
+            // the watch forgets the session whatever the server says
+            kept.clear();
+            result?;
+            return Ok(json!({}));
+        }
+        _ => {}
+    }
+    if request.renew {
+        server.renew();
+    }
+    let mut watch = Watch::new(server, config.clone(), lang);
+    match request.op.as_str() {
+        "status" => {
+            let fleet = watch.refresh()?;
+            let machines: Vec<Value> = fleet
+                .machines
+                .iter()
+                .take(config.max_machines)
+                .map(|m| {
+                    json!({
+                        "id": m.id,
+                        "name": m.name,
+                        "state": watch.state_text(m),
+                        "can_hold": config.soft_hold_enabled && m.job.as_ref().is_some_and(|j| !j.held),
+                    })
+                })
+                .collect();
+            let left = fleet.machines.len() - machines.len();
+            Ok(json!({ "machines": machines, "left": left }))
+        }
+        "hold" => {
+            let fleet = watch.refresh()?;
+            let held = watch.hold(&fleet, &request.machine, request.confirmed)?;
+            Ok(json!({ "lines": [watch.hold_text(&held)] }))
+        }
+        _ => match watch.stop_all(request.confirmed) {
+            Ok(report) => Ok(json!({ "lines": watch.stop_screen(&report) })),
+            Err(error) => {
+                // without a report the pause may not have arrived, and the person has to be told
+                let unsure = watch.stop_unsure_text(&error);
+                let mut lines = vec![watch.error_text(&error)];
+                lines.extend(unsure);
+                if unsure.is_some() {
+                    Ok(json!({ "lines": lines }))
+                } else {
+                    Err(error)
+                }
+            }
+        },
+    }
+}
+
+fn sentence(error: &WatchError, op: &str, lang: Lang) -> String {
+    // the sentences of the errors do not depend on the server or on the settings
+    let watch = Watch::new(
+        crate::sim::Simulator::new(crate::sim::Scenario::Idle),
+        Config::default(),
+        lang,
+    );
+    let mut text = watch.error_text(error).to_string();
+    // an order that failed before there was a report: the person has to act on the machine
+    if matches!(op, "hold" | "stop_all") && matches!(error, WatchError::Link(_)) {
+        if let Some(unsure) = watch.stop_unsure_text(error) {
+            text = format!("{text} {unsure}");
+        }
+    }
+    text
+}
+
+/// Answers one request. The answer always has `ok`, `token` (the session to keep: empty when there is none) and, when it failed, `error` with `kind`, `code` and `message`.
+pub fn handle(text: &str) -> String {
+    let request: Request = match serde_json::from_str(text) {
+        Ok(request) if text.len() <= MAX_REQUEST_BYTES => request,
+        _ => {
+            return json!({"ok": false, "token": "", "error": {"kind": "other", "code": "EH3D-WATCH-020", "message": "bad request"}})
+                .to_string()
+        }
+    };
+    let lang = Lang::from_code(&request.lang).unwrap_or(Lang::En);
+    let kept = Kept::default();
+    if !request.token.is_empty() {
+        // a store in memory does not fail
+        let _ = kept.save(&Secret::new(request.token.as_str()));
+    }
+    let result = run(&request, lang, &kept);
+    let mut answer = match result {
+        Ok(value) => {
+            let mut answer = value;
+            answer["ok"] = Value::Bool(true);
+            answer
+        }
+        Err(error) => json!({
+            "ok": false,
+            "error": { "kind": kind(&error), "code": error.code(), "message": sentence(&error, &request.op, lang) },
+        }),
+    };
+    answer["token"] = Value::String(kept.text());
+    answer.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ask(request: Value) -> Value {
+        serde_json::from_str(&handle(&request.to_string())).unwrap()
+    }
+
+    fn setup(op: &str) -> Value {
+        json!({"op": op, "address": "https://127.0.0.1:9", "pin": "ab".repeat(32), "station_key": "eh3dst_x"})
+    }
+
+    #[test]
+    fn a_set_up_is_checked_without_talking_to_anybody() {
+        assert_eq!(ask(setup("check"))["ok"], true);
+        for (key, value) in [
+            ("address", "http://cm5.local"),
+            ("address", ""),
+            ("pin", "abc"),
+            ("pin", ""),
+            ("station_key", ""),
+        ] {
+            let mut request = setup("check");
+            request[key] = json!(value);
+            let answer = ask(request);
+            assert_eq!(answer["ok"], false, "{key} {value}");
+            assert_eq!(answer["error"]["kind"], "setup", "{key} {value}");
+        }
+    }
+
+    #[test]
+    fn a_request_that_is_not_understood_is_refused() {
+        for text in [
+            "",
+            "[]",
+            "not json",
+            r#"{"op":"status","surprise":1}"#,
+            &"x".repeat(20_000),
+        ] {
+            let answer: Value = serde_json::from_str(&handle(text)).unwrap();
+            assert_eq!(answer["ok"], false);
+        }
+        assert_eq!(ask(setup("move"))["ok"], false);
+        assert_eq!(ask(setup("start"))["ok"], false);
+    }
+
+    #[test]
+    fn without_a_session_the_answer_says_to_log_in() {
+        let answer = ask(setup("status"));
+        assert_eq!(answer["error"]["kind"], "session");
+        assert_eq!(answer["token"], "");
+    }
+
+    #[test]
+    fn an_order_that_could_not_leave_says_to_use_the_stop_button() {
+        let mut request = setup("stop_all");
+        request["pin"] = json!("eh3d-pin:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+        request["token"] = json!("t");
+        let answer = ask(request);
+        assert_eq!(answer["error"]["kind"], "link", "{answer}");
+        assert!(answer["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("stop button"));
+        assert_eq!(answer["token"], "t");
+    }
+
+    #[test]
+    fn the_error_is_told_in_the_language_of_the_watch() {
+        let mut request = setup("status");
+        request["lang"] = json!("es-ES");
+        assert!(ask(request)["error"]["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("Sin sesión"));
+    }
+}

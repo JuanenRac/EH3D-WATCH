@@ -10,8 +10,9 @@ EH3D-WATCH: the minimal wrist companion of the EH3D workshop; today a library an
 
 ## 2. Build and test
 
-- The repository builds alone; it has no sibling dependency.
-- Run before every commit: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
+- The build needs EH3D-COMMON beside this repository (the version of the tag in the CI).
+- Run before every commit: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`.
+- The Wear OS application is in `wear/` (Kotlin, with the Rust logic as a native library); it is built and tested by the CI workflow `EH3D Wear OS`. What decides anything belongs to the Rust logic, not to the screens.
 
 ## 3. Code rules
 

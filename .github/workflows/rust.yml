@@ -56,8 +56,8 @@ jobs:
         with:
           workspaces: EH3D-WATCH
       - name: Format
-        run: cargo fmt --check
+        run: cargo fmt -p eh3d-watch -p eh3d-watch-wear --check
       - name: Lints
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
-        run: cargo test --all-targets
+        run: cargo test --workspace --all-targets

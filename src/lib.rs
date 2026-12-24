@@ -12,11 +12,13 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod app;
 pub mod cli;
 pub mod config;
 pub mod error;
 pub mod fleet;
 pub mod lang;
+pub mod pin;
 pub mod server;
 pub mod sim;
 pub mod stop;

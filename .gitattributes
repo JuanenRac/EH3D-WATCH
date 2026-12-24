@@ -10,3 +10,7 @@
 CHANGELOG.md merge=union
 CHANGELOG_*.md merge=union
 CHANGELOG.*.md merge=union
+wear/gradlew text eol=lf
+*.jar binary
+wear/gradlew text eol=lf
+*.jar binary

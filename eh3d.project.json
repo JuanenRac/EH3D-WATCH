@@ -22,6 +22,6 @@
   "depends_on": [
     "EH3D-COMMON"
   ],
-  "build": "cargo build --release; cargo test",
-  "notes": "Scaffolding: a minimal Rust library and command line that show the state of the machines and ask for a soft hold of a job or a pause of the job of every machine. It can talk to the server over HTTPS as a registered station; this was tried against a server of the tests only, never against a real server, watch or machine."
+  "build": "cargo build --release; cargo test --workspace; the Wear OS application in wear/ is built by the CI",
+  "notes": "Scaffolding: a Rust library and command line that show the state of the machines and ask for a soft hold of a job or a pause of the job of every machine, and a Wear OS application on the same logic. It can talk to the server over HTTPS as a registered station; this was tried against a server of the tests only. The application was only opened on an emulator, never on a real watch, against a real server or a machine."
 }

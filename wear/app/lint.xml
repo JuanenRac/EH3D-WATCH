@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- =============================================================================
+EH3D-WATCH - wear/app/lint.xml
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+<!-- What lint is told to leave alone, and why. Everything else is an error (the build stops on any warning). -->
+<lint>
+    <!-- Newer versions of libraries and of the build tools exist all the time; the maintainer moves them on purpose, together, and tests the result. -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <!-- The Kotlin extension functions of AndroidX are a matter of taste, not of behaviour. -->
+    <issue id="UseKtx" severity="ignore" />
+    <!-- allowBackup is false: nothing of the app is backed up; the rules of data extraction would add nothing. -->
+    <issue id="DataExtractionRules" severity="ignore" />
+    <!-- The adaptive icons live in the folder for Android 8 and later, which is every version this app runs on. -->
+    <issue id="ObsoleteSdkInt"><ignore path="src/main/res/mipmap-anydpi-v26" /></issue>
+</lint>

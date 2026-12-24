@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- =============================================================================
+EH3D-WATCH - wear/app/src/main/res/values-fr/strings.xml
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+<resources>
+    <string name="setup_title">Configurer la montre</string>
+    <string name="setup_hint">Un administrateur enregistre la montre sur le serveur comme poste de l\'application watch.</string>
+    <string name="address">Adresse du serveur</string>
+    <string name="fingerprint">Empreinte du certificat ou eh3d-pin</string>
+    <string name="station_key">Clé du poste</string>
+    <string name="save">Enregistrer</string>
+    <string name="name">Nom</string>
+    <string name="password">Mot de passe</string>
+    <string name="log_in">Se connecter</string>
+    <string name="log_out">Se déconnecter</string>
+    <string name="change_setup">Modifier la configuration</string>
+    <string name="refresh">Actualiser</string>
+    <string name="options">Options</string>
+    <string name="back">Retour</string>
+    <string name="cancel">Annuler</string>
+    <string name="confirm">Confirmer</string>
+    <string name="pause_all">Tout mettre en pause</string>
+    <string name="soft_hold_switch">Permettre la pause d\'un travail</string>
+    <string name="pause_all_switch">Permettre la pause de tous les travaux</string>
+    <string name="confirm_hold">Mettre en pause le travail de %1$s ? Ce n\'est pas un arrêt d\'urgence : la machine peut continuer à bouger.</string>
+    <string name="confirm_all">Mettre en pause les travaux de TOUTES les machines ? Ce n\'est pas un arrêt d\'urgence et ne remplace jamais le bouton d\'arrêt.</string>
+    <string name="working">En cours…</string>
+    <string name="no_machines">Aucune machine</string>
+    <string name="more_hidden">Non affichées : %1$d</string>
+    <string name="error_pin">Le certificat du serveur ne correspond pas à l\'empreinte. Rien n\'a été envoyé.</string>
+    <string name="error_setup">Vérifiez l\'adresse (https://), l\'empreinte et la clé du poste.</string>
+    <string name="error_station">Cette clé n\'est pas celle d\'un poste de l\'application watch.</string>
+    <string name="error_credentials">Nom ou mot de passe incorrect.</string>
+    <string name="error_other">La requête a échoué.</string>
+</resources>

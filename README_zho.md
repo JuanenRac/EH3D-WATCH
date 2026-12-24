@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-80-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-93-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="成熟度：脚手架">
 </p>
 
 ---
 
-**诚实检查 - 目前实际能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-watch`），有 80 个在计算机上运行的测试：它显示机器的状态，可以请求对任务进行软暂停，也可以请求服务器暂停所有机器的任务（“全部暂停”）。默认针对模拟器运行；它也可以通过 HTTPS 与 EH3D-SERVER 通信，但只针对测试创建的服务器试过。它从未在手表上、真实的 EH3D-SERVER 上或机器上运行过，目前还没有手表应用。
+**如实说明 - 目前实际能运行的内容：** 一个 Rust 库、一个命令行（`eh3d-watch`），以及使用同一套逻辑的 Wear OS 应用。Rust 逻辑有 93 个在电脑上运行的测试；CI 构建应用并在手表模拟器上打开它。命令行默认连接模拟器；两者都可以通过 HTTPS 与 EH3D-SERVER 通信，但只针对测试生成的服务器试过。从未在真实手表、真实 EH3D-SERVER 或机器上试过。
 
 ---
 
@@ -36,8 +36,8 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.0.2` |
 | 成熟度 | 脚手架 |
-| 测试 | 80 |
-| 技术栈 | Rust |
+| 测试 | 93 |
+| 技术栈 | Rust、Kotlin（Wear OS 应用） |
 | 真实硬件 | 否：仅针对模拟器 |
 
 **跳转到：** [概述](#-概述) · [架构](#-架构) · [快速开始](#-快速开始) · [测试](#-测试) · [仓库结构](#-仓库结构) · [相关项目](#-相关项目)
@@ -48,9 +48,9 @@ GPL-3.0-or-later - see LICENSE
 
 | 领域 | 状态 | 在本仓库中的含义 |
 |---|---|---|
-| 软件 | 🟡 | 带模拟器和到服务器的 HTTPS 连接的库与命令行；没有手表应用。 |
-| 测试 | 🟡 | 80 个测试通过（`cargo test`），针对模拟器和使用自有证书的测试服务器，包含损坏的响应和服务器的每种拒绝。 |
-| 实际使用 | 🔴 | 从未在手表上、真实的 EH3D-SERVER 上或机器上运行过。 |
+| 软件 | 🟡 | 库、命令行和 Wear OS 应用，带模拟器和到服务器的 HTTPS 连接。 |
+| 测试 | 🟡 | 93 个 Rust 测试通过（`cargo test`），针对模拟器和带自签证书的测试服务器；应用有自己的测试，并由 CI 在模拟器上打开。 |
+| 实际使用 | 🔴 | 从未在真实手表、真实 EH3D-SERVER 或机器上运行过。 |
 | 文档 | 🟡 | 八种语言的 README、范围、需求、状态、安全策略和变更日志。 |
 
 ## 🎯 概述
@@ -61,11 +61,11 @@ GPL-3.0-or-later - see LICENSE
 * 请求服务器暂停某台机器的任务（`eh3d-watch hold 机器 --yes`）。默认关闭（设置中 `soft_hold_enabled = 0`），需要确认，并且从不发送停止或紧急停止。
 * “全部暂停”：请求服务器暂停所有机器的任务（`eh3d-watch stop-all --yes`）。默认关闭（`software_stop_enabled = 0`），总是要求 `--yes`，从不取消任务或请求停止，对无法暂停的机器不发送任何指令，并显示每台机器的结果，未确认的排在最前。**这不是紧急停止，也不能代替实体停止按钮。**
 
-默认不连接任何东西。设置 `transport = server` 后，手表通过网络直接与 EH3D-SERVER 通信（见快速开始）。每句话都有八种语言，所有可调的值都在 `watch.default.cfg` 中。
+默认不连接任何东西。设置 `transport = server` 后，手表通过网络直接与 EH3D-SERVER 通信（见快速开始）。每句话都有八种语言，所有可调的值都在 `watch.default.cfg` 中。Wear OS 应用始终与服务器通信。
 
 ## 🧩 在 EH3D 中的角色
 
-EH3D-WATCH 打算作为 EH3D 车间的腕上屏幕，是手机应用的一个小得多的伙伴，与 EH3D-SERVER 通信。
+EH3D-WATCH 是 EH3D 车间的腕上屏幕，是手机应用的一个小得多的伙伴，与 EH3D-SERVER 通信。
 
 ## 🏛️ 架构
 
@@ -73,7 +73,7 @@ EH3D-WATCH 打算作为 EH3D 车间的腕上屏幕，是手机应用的一个小
   <img src="images/architecture.svg" alt="EH3D-WATCH 架构：谁使用它、它包含什么以及响应从哪里来" width="100%">
 </p>
 
-命令行向手表逻辑发出请求，由内置模拟器作出响应；若设置要求，则由 EH3D-SERVER 通过 HTTPS 响应。服务器接口依据其代码和文档实现，尚未与运行中的 EH3D-SERVER 试过。图片由 `docs/architecture.json` 绘制，并与代码核对。
+命令行向手表逻辑发出请求，由内置模拟器作出响应；若设置要求，则由 EH3D-SERVER 通过 HTTPS 响应。服务器接口依据其代码和文档实现，尚未与运行中的 EH3D-SERVER 试过。图片由 `docs/architecture.json` 绘制，并与代码核对。Wear OS 应用询问同一套逻辑。
 
 ## 🚀 快速开始
 
@@ -102,9 +102,11 @@ cargo run -- status --config watch.cfg
 cargo run -- logout --config watch.cfg
 ```
 
+**在手表上使用（Wear OS 3 及以上）。** CI 工作流 `EH3D Wear OS` 产出两个文件：可安装试用的调试版 APK（`adb install EH3D-WATCH-wear-debug.apk`），以及发布前才签名的未签名正式版 APK。在手表上输入服务器的 `https://` 地址、证书指纹（64 位十六进制，或 `eh3d-pin:` 文本）和应用 `watch` 的工作站密钥，然后登录。暂停任务和“全部暂停”默认关闭，需在“选项”中开启，每条指令都要在屏幕上确认。设置和会话用手表的密钥库加密保存，密码不保存。
+
 ## 🧪 测试
 
-`cargo test` 在计算机上针对模拟器和测试服务器运行 80 个测试。CI 会检查格式、以警告即错误运行 clippy、在 Linux 和 Windows 上运行测试，并检查仓库及其图片。
+`cargo test --workspace` 在电脑上针对模拟器和测试服务器运行 93 个测试。CI 在 Linux 和 Windows 上检查格式、将警告视为错误的 clippy 和测试，还运行 Wear OS 应用的测试与 lint、在手表模拟器上启动应用，以及仓库和图片检查。
 
 ```bash
 cargo test
@@ -113,7 +115,7 @@ python -I tools/ci_validate.py
 
 ## 🏗️ 构建与发布
 
-版本号位于 `Cargo.toml` 和 `eh3d.project.json`，每个版本在 [CHANGELOG.md](CHANGELOG.md) 中都有条目。`cargo build --release` 构建在计算机上运行的库和 `eh3d-watch` 程序；没有手表应用或安装包。
+版本号在 `Cargo.toml` 和 `eh3d.project.json` 中，每个版本在 [CHANGELOG.md](CHANGELOG.md) 中有记录。`cargo build --release` 为电脑构建库和 `eh3d-watch` 程序；Wear OS 应用（`wear/` 目录）使用同一版本号，由不持有任何签名密钥的 CI 构建。
 
 ## 📂 仓库结构
 
@@ -131,9 +133,11 @@ EH3D-WATCH/
 │   ├── watch.rs fleet.rs stop.rs                屏幕、软暂停、全部暂停和机群读取
 │   ├── sim.rs server.rs transport.rs            模拟器、到服务器的连接及其查询方式
 │   ├── config.rs lang.rs error.rs               设置、八种语言和错误代码
+│   ├── app.rs pin.rs                            手表应用的请求与配对指纹
 │   └── lib.rs                                   库的根模块
 ├── docs/                                        范围、需求、状态、想法和图片数据
-├── tests/                                       需求登记表测试
+├── wear/                                        Wear OS 应用及其访问逻辑的入口
+├── tests/                                       连接与需求测试
 ├── tools/                                       仓库检查与图片工具
 ├── images/                                      横幅图和两张图
 ├── .github/                                     CI 工作流、Issue 和 PR 模板
@@ -151,11 +155,11 @@ EH3D-WATCH/
 
 **当前已知限制**
 
-* 没有手表应用；到服务器的连接只针对测试服务器试过，从未针对真实的 EH3D-SERVER 或机器。固定的证书必须保持不变：经常更换证书的代理会使连接中断，直到写入新指纹。
+* Wear OS 应用从未在真实手表上使用过：手表上的输入、经手机或手表 Wi-Fi 的网络、以 `.local` 结尾的名称均未验证。到服务器的连接只针对测试服务器试过，从未针对真实 EH3D-SERVER 或机器。固定的证书必须保持不变：经常续签证书的代理会使连接中断，除非在应用中用 `eh3d-pin:` 固定公钥或证书颁发机构。
 
 **下一步**
 
-* 选定手表平台，然后针对真实服务器试用连接（见[尚未实现](docs/NOT_YET.md)）。
+* 在真实手表上连接真实服务器试用应用（见 [Not yet](docs/NOT_YET.md)）。
 
 ## 🌍 语言
 

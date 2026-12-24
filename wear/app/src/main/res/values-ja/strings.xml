@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- =============================================================================
+EH3D-WATCH - wear/app/src/main/res/values-ja/strings.xml
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+GPL-3.0-or-later - see LICENSE
+============================================================================= -->
+<resources>
+    <string name="setup_title">ウォッチの設定</string>
+    <string name="setup_hint">管理者がサーバーでこのウォッチをアプリ watch のステーションとして登録します。</string>
+    <string name="address">サーバーのアドレス</string>
+    <string name="fingerprint">証明書のフィンガープリントまたは eh3d-pin</string>
+    <string name="station_key">ステーションキー</string>
+    <string name="save">保存</string>
+    <string name="name">名前</string>
+    <string name="password">パスワード</string>
+    <string name="log_in">ログイン</string>
+    <string name="log_out">ログアウト</string>
+    <string name="change_setup">設定を変更</string>
+    <string name="refresh">更新</string>
+    <string name="options">オプション</string>
+    <string name="back">戻る</string>
+    <string name="cancel">キャンセル</string>
+    <string name="confirm">確認</string>
+    <string name="pause_all">すべて一時停止</string>
+    <string name="soft_hold_switch">ジョブの一時停止を許可</string>
+    <string name="pause_all_switch">すべてのジョブの一時停止を許可</string>
+    <string name="confirm_hold">%1$s のジョブを一時停止しますか？非常停止ではありません。機械は動き続けることがあります。</string>
+    <string name="confirm_all">すべての機械のジョブを一時停止しますか？非常停止ではなく、停止ボタンの代わりにはなりません。</string>
+    <string name="working">処理中…</string>
+    <string name="no_machines">機械はありません</string>
+    <string name="more_hidden">非表示: %1$d</string>
+    <string name="error_pin">サーバーの証明書がフィンガープリントと一致しません。何も送信していません。</string>
+    <string name="error_setup">アドレス（https://）、フィンガープリント、ステーションキーを確認してください。</string>
+    <string name="error_station">このキーはアプリ watch のステーションのものではありません。</string>
+    <string name="error_credentials">名前またはパスワードが違います。</string>
+    <string name="error_other">リクエストに失敗しました。</string>
+</resources>
