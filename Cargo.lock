@@ -63,7 +63,7 @@ dependencies = [
 
 [[package]]
 name = "eh3d-watch"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "eh3d-serverclient",
  "rcgen",
@@ -76,7 +76,7 @@ dependencies = [
 
 [[package]]
 name = "eh3d-watch-wear"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "eh3d-watch",
  "jni",
