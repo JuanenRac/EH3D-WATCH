@@ -1,6 +1,6 @@
 [package]
 name = "eh3d-watch-wear"
-version = "0.0.3"
+version = "0.0.4"
 edition = "2021"
 rust-version = "1.89"
 description = "The door between the Wear OS application of EH3D-WATCH and its logic"

@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.0.4] - Finds a server that announces HTTPS (not tried on a watch)
+
 - The third-party notices list every dependency of this version again.
 
 ### Fixed
