@@ -28,8 +28,8 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
-  # the tag of the sibling repository the logic is built against
-  COMMON_REF: v0.5.0
+  # the tag or full commit of the sibling repository the logic is built against
+  COMMON_REF: 8a50a461b270835ed493304d1309f5cabd4a953e
 
 jobs:
   apk:
@@ -48,7 +48,7 @@ jobs:
         working-directory: .
         run: |
           for attempt in 1 2 3; do
-            git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$COMMON_REF" https://github.com/JuanenRac/EH3D-COMMON.git EH3D-COMMON && exit 0
+            git init --quiet EH3D-COMMON && git -C EH3D-COMMON fetch --quiet --depth 1 https://github.com/JuanenRac/EH3D-COMMON.git "$COMMON_REF" && git -C EH3D-COMMON -c advice.detachedHead=false checkout --quiet FETCH_HEAD && exit 0
             rm -rf EH3D-COMMON
             sleep $((attempt * 5))
           done
