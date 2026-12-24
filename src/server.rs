@@ -87,8 +87,20 @@ pub fn session_path(config: &Config) -> Result<PathBuf, WatchError> {
         })
 }
 
-/// The address `found` on the network with the port of the address in the settings: what is announced is the plain port of the server, and the watch only talks HTTPS.
+/// The address to try for `found` on the network. An `https://` address is what the server announces for its HTTPS proxy and is taken as it is; a
+/// plain `host:port` (an older server, which announced its plain port) takes the port of the address in the settings, because the watch only talks
+/// HTTPS.
 fn moved(configured: &str, found: &str) -> Option<String> {
+    let safe = |host: &str| {
+        !host.is_empty()
+            && host
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']'))
+    };
+    if let Some(announced) = found.strip_prefix("https://") {
+        let (host, port) = announced.rsplit_once(':')?;
+        return (safe(host) && port.parse::<u16>().is_ok_and(|p| p > 0)).then(|| found.to_string());
+    }
     let rest = configured.get(8..)?.trim_end_matches('/');
     let after_host = match rest.rfind(']') {
         Some(at) => &rest[at + 1..],
@@ -96,11 +108,7 @@ fn moved(configured: &str, found: &str) -> Option<String> {
     };
     let port = after_host.rsplit_once(':').map_or("443", |(_, port)| port);
     let (host, _) = found.rsplit_once(':')?;
-    let usable = !host.is_empty()
-        && host
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']'));
-    usable.then(|| format!("https://{host}:{port}"))
+    safe(host).then(|| format!("https://{host}:{port}"))
 }
 
 fn failure(error: ClientError) -> WatchError {
@@ -306,7 +314,7 @@ impl Transport for Server {
     }
 }
 
-/// The servers that announce themselves on the local network, as `host:port`. Nothing is asked unless `server_mdns` is on, and what is found is only shown.
+/// The servers that announce themselves on the local network, as `host:port` or `https://host:port`. Nothing is asked unless `server_mdns` is on, and what is found is only shown.
 pub fn search(config: &Config) -> Result<Vec<String>, WatchError> {
     if !config.server.server_mdns {
         return Err(WatchError::Config(
@@ -338,6 +346,19 @@ mod tests {
                 "[fd00::2]:18200",
                 Some("https://[fd00::2]:443"),
             ),
+            (
+                "https://cm5.local:8443",
+                "https://192.0.2.7:443",
+                Some("https://192.0.2.7:443"),
+            ),
+            (
+                "https://cm5.local",
+                "https://[fd00::2]:9443",
+                Some("https://[fd00::2]:9443"),
+            ),
+            ("https://cm5.local", "https://a b:443", None),
+            ("https://cm5.local", "https://a/b:443", None),
+            ("https://cm5.local", "https://h:0", None),
             ("https://cm5.local", "a b:18200", None),
             ("https://cm5.local", "nothing", None),
         ] {
