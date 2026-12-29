@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.0.5] - Watch: waiting-operator view and server discovery
+
 ### Added
 
 - **Wear OS: a job that waits for the operator has its own screen (simulator and test server only, not tried on a watch):** the list says what it waits for (tool change, spindle start, confirmation to go on, to switch on or to take the tool down), marks the machine and counts how many wait. It is a notice only: no order can be asked for that job, nothing is answered from the watch and "pause all" sends it nothing and says so. The command line says the same (`status`, `hold`, `stop-all`).
