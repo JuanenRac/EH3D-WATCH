@@ -83,9 +83,12 @@ fn is_key_pin(text: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/')
 }
 
-/// Reads what the person wrote for the server at `address`. A text of pairing that names another host is refused.
-pub fn parse(text: &str, address: &str) -> Result<Pin, WatchError> {
-    let bad = |why: &str| WatchError::Config(format!("fingerprint: {why}"));
+fn bad_pin(why: &str) -> WatchError {
+    WatchError::Config(format!("fingerprint: {why}"))
+}
+
+/// Reads what the person wrote, before an address is known: the pin, and the host that a text of pairing names (with its brackets), if it names one.
+pub fn read(text: &str) -> Result<(Option<String>, Pin), WatchError> {
     let text = text.trim();
     let is_qr = text
         .get(..QR_PREFIX.len())
@@ -93,23 +96,31 @@ pub fn parse(text: &str, address: &str) -> Result<Pin, WatchError> {
     if !is_qr {
         let all: Option<Vec<String>> = text.split(',').map(normalize_pin).collect();
         return match all {
-            Some(pins) if pins.len() <= 4 => Ok(Pin::Certificate(pins.join(","))),
-            _ => Err(bad("write 64 hexadecimal digits or the eh3d-pin text")),
+            Some(pins) if pins.len() <= 4 => Ok((None, Pin::Certificate(pins.join(",")))),
+            _ => Err(bad_pin("write 64 hexadecimal digits or the eh3d-pin text")),
         };
     }
     let rest = &text[QR_PREFIX.len()..];
     if is_key_pin(rest) {
-        return Ok(Pin::Key(rest.to_string()));
+        return Ok((None, Pin::Key(rest.to_string())));
     }
-    let (named, key) = rest.rsplit_once(':').ok_or_else(|| bad("not a pin"))?;
+    let (named, key) = rest.rsplit_once(':').ok_or_else(|| bad_pin("not a pin"))?;
     if !is_key_pin(key) {
-        return Err(bad("not a pin"));
+        return Err(bad_pin("not a pin"));
     }
-    let named = named.trim_start_matches('[').trim_end_matches(']');
-    if !host_of(address).is_some_and(|host| host.eq_ignore_ascii_case(named)) {
-        return Err(bad("the pin is for another server"));
+    Ok((Some(named.to_string()), Pin::Key(key.to_string())))
+}
+
+/// Reads what the person wrote for the server at `address`. A text of pairing that names another host is refused.
+pub fn parse(text: &str, address: &str) -> Result<Pin, WatchError> {
+    let (named, pin) = read(text)?;
+    if let Some(named) = named {
+        let named = named.trim_start_matches('[').trim_end_matches(']');
+        if !host_of(address).is_some_and(|host| host.eq_ignore_ascii_case(named)) {
+            return Err(bad_pin("the pin is for another server"));
+        }
     }
-    Ok(Pin::Key(key.to_string()))
+    Ok(pin)
 }
 
 fn base64(bytes: &[u8]) -> String {
@@ -142,22 +153,29 @@ pub fn key_pin_of(certificate: &CertificateDer<'_>) -> Option<String> {
 }
 
 #[derive(Debug)]
-struct KeyVerifier {
-    key: String,
+struct PinVerifier {
+    pin: Pin,
     algorithms: WebPkiSupportedAlgorithms,
 }
 
-impl KeyVerifier {
-    /// Whether the certificate of the server has the pinned key, or was really signed by an authority of the chain that has it.
+impl PinVerifier {
+    /// Whether the certificate of the server has a pinned fingerprint, or the pinned key, or was really signed by an authority of the chain that has that key.
     fn holds(&self, leaf: &CertificateDer<'_>, rest: &[CertificateDer<'_>], now: UnixTime) -> bool {
-        if key_pin_of(leaf).is_some_and(|k| k == self.key) {
+        let key = match &self.pin {
+            Pin::Certificate(all) => {
+                let shown = eh3d_serverclient::tls::fingerprint(leaf.as_ref());
+                return all.split(',').any(|one| one == shown);
+            }
+            Pin::Key(key) => key,
+        };
+        if key_pin_of(leaf).is_some_and(|k| &k == key) {
             return true;
         }
         let Ok(end) = webpki::EndEntityCert::try_from(leaf) else {
             return false;
         };
         rest.iter()
-            .filter(|c| key_pin_of(c).is_some_and(|k| k == self.key))
+            .filter(|c| key_pin_of(c).is_some_and(|k| &k == key))
             .any(|authority| {
                 let Ok(anchor) = webpki::anchor_from_trusted_cert(authority) else {
                     return false;
@@ -177,7 +195,7 @@ impl KeyVerifier {
     }
 }
 
-impl ServerCertVerifier for KeyVerifier {
+impl ServerCertVerifier for PinVerifier {
     fn verify_server_cert(
         &self,
         end_entity: &CertificateDer<'_>,
@@ -224,6 +242,11 @@ pub fn certificate_for_key(
     key: &str,
     timeout: Duration,
 ) -> Result<String, WatchError> {
+    proves(address, &Pin::Key(key.to_string()), timeout)
+}
+
+/// The fingerprint of the certificate of the server at `address`, only when it proves `pin`. Only the handshake is made: nothing is sent to the server.
+pub fn proves(address: &str, pin: &Pin, timeout: Duration) -> Result<String, WatchError> {
     let bad = |why: String| WatchError::Config(why);
     let link = |why: String| WatchError::Link(why);
     let authority =
@@ -234,8 +257,8 @@ pub fn certificate_for_key(
         Err(_) => ServerName::try_from(host).map_err(|_| bad("not a name".to_string()))?,
     };
     let provider = Arc::new(rustls::crypto::ring::default_provider());
-    let verifier = Arc::new(KeyVerifier {
-        key: key.to_string(),
+    let verifier = Arc::new(PinVerifier {
+        pin: pin.clone(),
         algorithms: provider.signature_verification_algorithms,
     });
     let config = ClientConfig::builder_with_provider(provider)

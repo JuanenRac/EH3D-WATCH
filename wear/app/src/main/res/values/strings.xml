@@ -35,4 +35,10 @@ GPL-3.0-or-later - see LICENSE
     <string name="error_station">This key is not of a station of the application watch.</string>
     <string name="error_credentials">Wrong name or password.</string>
     <string name="error_other">The request failed.</string>
+    <string name="setup_pair_hint">Or type or paste the pairing text of Studio (eh3d-pin:…) as the fingerprint and look for the server.</string>
+    <string name="find_server">Find the server</string>
+    <string name="found_none">No server found that proves this fingerprint.</string>
+    <string name="waiting_count">Waiting for you: %1$d</string>
+    <string name="refresh_off">Refresh while open: off</string>
+    <string name="refresh_every">Refresh while open: every %1$d s</string>
 </resources>

@@ -34,4 +34,10 @@ GPL-3.0-or-later - see LICENSE
     <string name="error_station">Cette clé n\'est pas celle d\'un poste de l\'application watch.</string>
     <string name="error_credentials">Nom ou mot de passe incorrect.</string>
     <string name="error_other">La requête a échoué.</string>
+    <string name="setup_pair_hint">Ou saisissez ou collez comme empreinte le texte d\'appairage de Studio (eh3d-pin:…) puis cherchez le serveur.</string>
+    <string name="find_server">Chercher le serveur</string>
+    <string name="found_none">Aucun serveur trouvé ne prouve cette empreinte.</string>
+    <string name="waiting_count">En attente de vous : %1$d</string>
+    <string name="refresh_off">Actualiser à l\'écran : non</string>
+    <string name="refresh_every">Actualiser à l\'écran : toutes les %1$d s</string>
 </resources>

@@ -6,14 +6,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the application on the watch asks of the watch logic: one request in JSON, one answer in JSON ([`handle`]). The application keeps what it is given (the set-up of the
 //! server and the session, both sealed by the watch) and gives it back with each request; nothing is written to a file here. The requests are `check`, `login`, `status`,
-//! `hold`, `stop_all` and `logout`. None of them starts, resumes, moves, heats or fires anything: the only orders are pauses.
+//! `find`, `hold`, `stop_all` and `logout`. None of them starts, resumes, moves, heats or fires anything: the only orders are pauses.
 
 use crate::config::Config;
 use crate::error::WatchError;
 use crate::lang::Lang;
 use crate::pin::{self, Pin};
-use crate::server::Server;
+use crate::server::{self, Server};
 use crate::watch::Watch;
+use eh3d_serverclient::mdns::MdnsResolver;
 use eh3d_serverclient::{Secret, Settings, TokenStore};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -155,6 +156,11 @@ fn run(request: &Request, lang: Lang, kept: &Kept) -> Result<Value, WatchError> 
         check(request)?;
         return Ok(json!({}));
     }
+    if request.op == "find" {
+        let timeout = Duration::from_secs(Config::default().server.server_timeout_s);
+        let servers = server::find_pinned(&request.pin, &MdnsResolver::default(), timeout)?;
+        return Ok(json!({ "servers": servers }));
+    }
     if !matches!(
         request.op.as_str(),
         "login" | "status" | "hold" | "stop_all" | "logout"
@@ -193,7 +199,8 @@ fn run(request: &Request, lang: Lang, kept: &Kept) -> Result<Value, WatchError> 
                         "id": m.id,
                         "name": m.name,
                         "state": watch.state_text(m),
-                        "can_hold": config.soft_hold_enabled && m.job.as_ref().is_some_and(|j| !j.held),
+                        "can_hold": config.soft_hold_enabled && m.job.as_ref().is_some_and(|j| !j.held && j.asks.is_none()),
+                        "waits": watch.waits_text(m),
                     })
                 })
                 .collect();
@@ -314,6 +321,15 @@ mod tests {
         }
         assert_eq!(ask(setup("move"))["ok"], false);
         assert_eq!(ask(setup("start"))["ok"], false);
+    }
+
+    #[test]
+    fn a_search_without_a_usable_pin_looks_for_nothing() {
+        for pin in ["", "abc", "eh3d-pin:abc"] {
+            let answer = ask(json!({"op": "find", "pin": pin}));
+            assert_eq!(answer["ok"], false, "{pin}");
+            assert_eq!(answer["error"]["kind"], "setup", "{pin}");
+        }
     }
 
     #[test]

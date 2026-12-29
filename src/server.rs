@@ -14,6 +14,7 @@
 
 use crate::config::Config;
 use crate::error::WatchError;
+use crate::pin;
 use crate::transport::{Response, Transport};
 use eh3d_serverclient::mdns::MdnsResolver;
 use eh3d_serverclient::{
@@ -322,6 +323,35 @@ pub fn search(config: &Config) -> Result<Vec<String>, WatchError> {
         ));
     }
     Ok(MdnsResolver::default().find(SEARCH_TIME))
+}
+
+/// The addresses of servers that prove `pin_text`, for the set-up of a watch: the host that the text of pairing names, if it names one, and what
+/// announces itself on the local network. Each is asked for a TLS handshake that sends no request; one that does not prove the pin is left out.
+pub fn find_pinned(
+    pin_text: &str,
+    finder: &dyn Discover,
+    timeout: Duration,
+) -> Result<Vec<String>, WatchError> {
+    let (named, wanted) = pin::read(pin_text)?;
+    let mut candidates: Vec<String> = named.map(|n| format!("https://{n}")).into_iter().collect();
+    candidates.extend(
+        finder
+            .find(SEARCH_TIME)
+            .iter()
+            .take(MAX_CANDIDATES)
+            // a server that announces a plain port is tried on the port of HTTPS
+            .filter_map(|found| moved("https://server", found)),
+    );
+    let mut proven: Vec<String> = Vec::new();
+    for address in candidates {
+        if !proven.contains(&address)
+            && pin::parse(pin_text, &address).is_ok()
+            && pin::proves(&address, &wanted, timeout).is_ok()
+        {
+            proven.push(address);
+        }
+    }
+    Ok(proven)
 }
 
 #[cfg(test)]

@@ -6,13 +6,12 @@ EH3D-WATCH is early code on a computer: a Rust library and a command line (`stat
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 29 requirements: 26 implemented, 1 prototype, 2 planned and 0 validated. By progress: 26 done, 1 partial, 0 pending and 2 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 31 requirements: 28 implemented, 1 prototype, 2 planned and 0 validated. By progress: 28 done, 1 partial, 0 pending and 2 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 
 * How typing the address, the fingerprint and the key feels on a real watch, and whether pairing by another way is worth it.
-* Whether the application should look again by itself while it is open (it looks when it is opened and when asked).
-* Whether a hold should also be offered for a job that waits for the operator.
+* Whether the search of the server works on the network of a real watch, and how much the look by itself costs its battery (it is off unless chosen).
 
 ## What it needs from other repositories
 

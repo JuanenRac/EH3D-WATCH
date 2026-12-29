@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and saw it work; nothing here is validated.
 
-The register has 29 requirements: 26 implemented, 1 prototype, 2 planned and 0 validated. By progress: 26 done, 1 partial, 0 pending and 2 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 31 requirements: 28 implemented, 1 prototype, 2 planned and 0 validated. By progress: 28 done, 1 partial, 0 pending and 2 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -48,3 +48,5 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | WATC-027 | An order of the application leaves only when it is switched on and confirmed. | implemented | done | host-test | `server::the_application_sends_no_order_that_is_off_or_not_confirmed` | - |
 | WATC-028 | The pin can be the `eh3d-pin:` text of a public key; only a certificate with that key is taken. | implemented | done | host-test | `server::the_pinned_public_key_of_the_certificate_is_taken_and_no_other` | - |
 | WATC-029 | A pinned authority takes only a certificate that it really signed. | implemented | done | host-test | `server::a_pinned_authority_takes_only_a_certificate_it_signed` | - |
+| WATC-030 | A job that waits for the operator is told with what it waits for, and gets no order from the watch. | implemented | done | simulator | `src/watch::a_job_that_waits_for_the_operator_is_told_and_gets_no_order` | - |
+| WATC-031 | A search for the server offers only the addresses that prove the pin, and sends nothing to find out. | implemented | done | host-test | `server::a_search_offers_only_the_servers_that_prove_the_pin` | - |

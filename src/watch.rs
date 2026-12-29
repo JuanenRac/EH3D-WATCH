@@ -9,7 +9,7 @@
 
 use crate::config::Config;
 use crate::error::WatchError;
-use crate::fleet::{safe_id, Fleet, Machine, State};
+use crate::fleet::{safe_id, Ask, Fleet, Machine, State};
 use crate::lang::{Lang, Msg};
 use crate::stop::{self, Halted, Outcome, StopReport, WorkMachine};
 use crate::transport::{Response, Transport};
@@ -38,6 +38,8 @@ pub enum Hold {
     NothingToHold,
     /// The job was held already; nothing was sent.
     AlreadyHeld,
+    /// The job waits for the operator at the machine; nothing was sent.
+    WaitsOperator,
 }
 
 /// The watch: a way to talk to the server, the settings and the language.
@@ -112,6 +114,25 @@ impl<T: Transport> Watch<T> {
 
     /// What a machine is doing, in the language of the person.
     pub fn state_text(&self, machine: &Machine) -> String {
+        if let Some(ask) = machine.job.as_ref().and_then(|j| j.asks) {
+            let what = match ask {
+                Ask::ToolChange(_) => Msg::AskTool,
+                Ask::SpindleStart => Msg::AskSpindle,
+                Ask::Resume => Msg::AskResume,
+                Ask::SwitchOn => Msg::AskSwitchOn,
+                Ask::Plunge => Msg::AskPlunge,
+                Ask::Other => Msg::AskOther,
+            };
+            let tool = match ask {
+                Ask::ToolChange(Some(tool)) => format!(" {tool}"),
+                _ => String::new(),
+            };
+            return format!(
+                "{}: {}{tool}",
+                Msg::StateWaiting.text(self.lang),
+                what.text(self.lang)
+            );
+        }
         let base = match &machine.state {
             State::Idle => Msg::StateIdle.text(self.lang).to_string(),
             State::Busy => Msg::StateBusy.text(self.lang).to_string(),
@@ -123,6 +144,15 @@ impl<T: Transport> Watch<T> {
             Some(job) => format!("{base} {:.0}%", job.percent),
             None => base,
         }
+    }
+
+    /// The sentence for a machine whose job waits for the operator: there is nothing to do from the watch. `None` when it does not wait.
+    pub fn waits_text(&self, machine: &Machine) -> Option<&'static str> {
+        machine
+            .job
+            .as_ref()
+            .and_then(|j| j.asks)
+            .map(|_| Msg::WaitsGoThere.text(self.lang))
     }
 
     /// The lines of the screen: a line for the simulator, then one for each machine (cut to the width of the screen), then how many were left out.
@@ -149,6 +179,10 @@ impl<T: Transport> Watch<T> {
                 width,
             ));
         }
+        // the notice is not cut, and it counts the machines that the screen left out too
+        if let Some(notice) = fleet.machines.iter().find_map(|m| self.waits_text(m)) {
+            lines.push(notice.to_string());
+        }
         lines
     }
 
@@ -173,6 +207,9 @@ impl<T: Transport> Watch<T> {
         let Some(job) = &machine.job else {
             return Ok(Hold::NothingToHold);
         };
+        if job.asks.is_some() {
+            return Ok(Hold::WaitsOperator);
+        }
         if job.held {
             return Ok(Hold::AlreadyHeld);
         }
@@ -217,6 +254,9 @@ impl<T: Transport> Watch<T> {
             match &machine.job {
                 // the fleet also lists the machines of the server that have no job; they are told as such
                 None => report.add(machine.name, Outcome::NoJob),
+                Some(job) if job.asks.is_some() => {
+                    report.add(machine.name, Outcome::WaitsOperator);
+                }
                 Some(job) if job.held => report.add(machine.name, Outcome::AlreadyPaused),
                 Some(job) => {
                     let answer = self
@@ -334,6 +374,7 @@ impl<T: Transport> Watch<T> {
         machines.sort_by_key(|m| !m.outcome.needs_attention());
         for machine in machines.iter().take(self.config.max_machines) {
             let word = match machine.outcome {
+                Outcome::WaitsOperator => Msg::StateWaiting,
                 Outcome::Paused => Msg::OutPaused,
                 Outcome::AlreadyPaused => Msg::OutAlready,
                 Outcome::Asked => Msg::OutAsked,
@@ -358,6 +399,9 @@ impl<T: Transport> Watch<T> {
         let mut say = |msg: Msg| lines.push(msg.text(self.lang).to_string());
         if report.unread {
             say(Msg::StopUnread);
+        }
+        if any(&[Outcome::WaitsOperator]) {
+            say(Msg::StopWaits);
         }
         if any(&[Outcome::NoPause]) {
             say(Msg::StopNothingSent);
@@ -388,6 +432,7 @@ impl<T: Transport> Watch<T> {
             Hold::Asked(_) => Msg::HoldAsked.text(self.lang),
             Hold::NothingToHold => Msg::HoldNothing.text(self.lang),
             Hold::AlreadyHeld => Msg::HoldAlready.text(self.lang),
+            Hold::WaitsOperator => Msg::WaitsGoThere.text(self.lang),
         }
     }
 
@@ -617,6 +662,31 @@ mod tests {
             );
             assert_eq!(w.error_text(&why), "The server refused it.");
         }
+    }
+
+    #[test]
+    fn a_job_that_waits_for_the_operator_is_told_and_gets_no_order() {
+        let config = Config {
+            soft_hold_enabled: true,
+            software_stop_enabled: true,
+            confirm_required: false,
+            line_chars: 80,
+            ..Config::default()
+        };
+        let mut w = Watch::new(Simulator::new(Scenario::Waiting), config, Lang::En);
+        let fleet = w.refresh().unwrap();
+        let lines = w.screen(&fleet);
+        assert_eq!(lines[1], "Bench router: waits for you: change the tool 2");
+        assert!(lines.last().unwrap().contains("go to the machine"));
+        assert_eq!(w.hold(&fleet, MACHINE_ID, true), Ok(Hold::WaitsOperator));
+        assert!(w.transport().requests.iter().all(|(m, _)| m == "GET"));
+        let report = w.stop_all(true).unwrap();
+        assert_eq!(report.machines[0].outcome, Outcome::WaitsOperator);
+        assert!(report.needs_attention());
+        assert!(!posts(w.transport()).contains(&"/api/v1/jobs/job-1/pause"));
+        let screen = w.stop_screen(&report);
+        assert_eq!(screen[2], "waits for you: Bench router");
+        assert!(screen.iter().any(|l| l.contains("was sent nothing")));
     }
 
     fn stopping(scenario: Scenario) -> Watch<Simulator> {

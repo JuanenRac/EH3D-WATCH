@@ -141,11 +141,27 @@ pub enum Msg {
     StopNothingSent,
     /// A list of machines could not be read.
     StopUnread,
+    /// The operator is asked to change the tool.
+    AskTool,
+    /// The operator is asked to start the spindle.
+    AskSpindle,
+    /// The operator is asked to say that the job goes on.
+    AskResume,
+    /// The operator is asked before the spindle or laser switches on.
+    AskSwitchOn,
+    /// The operator is asked before the tool goes down.
+    AskPlunge,
+    /// The operator is asked something this version does not know.
+    AskOther,
+    /// Nothing is answered from the watch.
+    WaitsGoThere,
+    /// Pause all sent nothing to the jobs that wait.
+    StopWaits,
 }
 
 impl Msg {
     /// Every sentence.
-    pub const ALL: [Msg; 34] = [
+    pub const ALL: [Msg; 42] = [
         Msg::Simulator,
         Msg::RealServer,
         Msg::ErrorNoLogin,
@@ -180,6 +196,14 @@ impl Msg {
         Msg::StopStillOn,
         Msg::StopNothingSent,
         Msg::StopUnread,
+        Msg::AskTool,
+        Msg::AskSpindle,
+        Msg::AskResume,
+        Msg::AskSwitchOn,
+        Msg::AskPlunge,
+        Msg::AskOther,
+        Msg::WaitsGoThere,
+        Msg::StopWaits,
     ];
 
     /// The eight texts, in the order of [`Lang::ALL`].
@@ -524,6 +548,86 @@ impl Msg {
                 "機械の一覧を読み取れませんでした。すべての機械を確認してください。",
                 "无法读取某个机器列表。请检查所有机器。",
                 "Não foi possível ler uma lista de máquinas. Verifique-as todas.",
+            ],
+            Msg::AskTool => [
+                "change the tool",
+                "cambiar la herramienta",
+                "Werkzeug wechseln",
+                "changer l'outil",
+                "cambia l'utensile",
+                "工具を交換",
+                "更换刀具",
+                "mudar a ferramenta",
+            ],
+            Msg::AskSpindle => [
+                "start the spindle",
+                "arrancar el husillo",
+                "Spindel starten",
+                "démarrer la broche",
+                "avvia il mandrino",
+                "主軸を起動",
+                "启动主轴",
+                "ligar o fuso",
+            ],
+            Msg::AskResume => [
+                "confirm to go on",
+                "confirmar para seguir",
+                "Fortsetzen bestätigen",
+                "confirmer la reprise",
+                "conferma per continuare",
+                "再開を確認",
+                "确认继续",
+                "confirmar para continuar",
+            ],
+            Msg::AskSwitchOn => [
+                "confirm power on",
+                "confirmar encendido",
+                "Einschalten bestätigen",
+                "confirmer la mise en route",
+                "conferma l'accensione",
+                "起動を確認",
+                "确认开启",
+                "confirmar a ligação",
+            ],
+            Msg::AskPlunge => [
+                "confirm tool down",
+                "confirmar bajada",
+                "Absenken bestätigen",
+                "confirmer la descente",
+                "conferma la discesa",
+                "下降を確認",
+                "确认下刀",
+                "confirmar a descida",
+            ],
+            Msg::AskOther => [
+                "needs an answer",
+                "pide una respuesta",
+                "Antwort nötig",
+                "réponse attendue",
+                "serve una risposta",
+                "応答が必要",
+                "需要应答",
+                "pede uma resposta",
+            ],
+            Msg::WaitsGoThere => [
+                "The job waits for the operator. Nothing is answered from the watch: go to the machine.",
+                "El trabajo espera al operario. Desde el reloj no se responde nada: ve a la máquina.",
+                "Der Auftrag wartet auf den Bediener. Von der Uhr aus wird nichts beantwortet: Gehen Sie zur Maschine.",
+                "Le travail attend l'opérateur. Rien ne se répond depuis la montre : allez à la machine.",
+                "Il lavoro attende l'operatore. Dall'orologio non si risponde nulla: vai alla macchina.",
+                "ジョブは作業者を待っています。時計からは応答できません。機械のところへ行ってください。",
+                "任务正在等待操作员。无法在手表上应答：请到机器旁操作。",
+                "O trabalho espera pelo operador. Nada se responde no relógio: vá até à máquina.",
+            ],
+            Msg::StopWaits => [
+                "A job that waits for the operator was sent nothing: it goes on when somebody answers at the machine.",
+                "A un trabajo que espera al operario no se le ha enviado nada: seguirá cuando alguien responda en la máquina.",
+                "An einen wartenden Auftrag wurde nichts gesendet: Er läuft weiter, sobald jemand an der Maschine antwortet.",
+                "Rien n'a été envoyé à un travail en attente de l'opérateur : il reprendra quand quelqu'un répondra à la machine.",
+                "A un lavoro in attesa dell'operatore non è stato inviato nulla: riprende quando qualcuno risponde alla macchina.",
+                "作業者を待っているジョブには何も送信していません。機械で応答があると再開します。",
+                "未向等待操作员的任务发送任何指令：有人在机器上应答后它会继续。",
+                "A um trabalho que espera pelo operador não foi enviado nada: continua quando alguém responder na máquina.",
             ],
         }
     }

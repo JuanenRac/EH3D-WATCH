@@ -34,4 +34,10 @@ GPL-3.0-or-later - see LICENSE
     <string name="error_station">Dieser Schlüssel gehört zu keiner Station der Anwendung watch.</string>
     <string name="error_credentials">Name oder Passwort falsch.</string>
     <string name="error_other">Die Anfrage ist fehlgeschlagen.</string>
+    <string name="setup_pair_hint">Oder den Kopplungstext von Studio (eh3d-pin:…) als Fingerabdruck eingeben oder einfügen und den Server suchen.</string>
+    <string name="find_server">Server suchen</string>
+    <string name="found_none">Kein gefundener Server weist diesen Fingerabdruck nach.</string>
+    <string name="waiting_count">Warten auf Sie: %1$d</string>
+    <string name="refresh_off">Bei offener App aktualisieren: aus</string>
+    <string name="refresh_every">Bei offener App aktualisieren: alle %1$d s</string>
 </resources>
