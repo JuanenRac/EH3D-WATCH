@@ -34,4 +34,10 @@ GPL-3.0-or-later - see LICENSE
     <string name="error_station">このキーはアプリ watch のステーションのものではありません。</string>
     <string name="error_credentials">名前またはパスワードが違います。</string>
     <string name="error_other">リクエストに失敗しました。</string>
+    <string name="setup_pair_hint">または Studio のペアリング文字列（eh3d-pin:…）をフィンガープリントとして入力・貼り付けて、サーバーを探します。</string>
+    <string name="find_server">サーバーを探す</string>
+    <string name="found_none">このフィンガープリントを持つサーバーは見つかりません。</string>
+    <string name="waiting_count">操作待ち：%1$d</string>
+    <string name="refresh_off">表示中の自動更新：オフ</string>
+    <string name="refresh_every">表示中の自動更新：%1$d 秒ごと</string>
 </resources>

@@ -53,6 +53,7 @@ fun WatchApp(controller: Controller) {
                 Screen.Login -> LoginScreen(controller)
                 Screen.Machines -> MachinesScreen(controller)
                 Screen.Options -> OptionsScreen(controller)
+                is Screen.Waiting -> WaitingScreen(controller, screen.machine)
                 is Screen.Confirm -> ConfirmScreen(controller, screen.machine)
                 is Screen.Result -> ResultScreen(controller, screen.lines)
             }
@@ -125,11 +126,28 @@ private fun SetUpScreen(controller: Controller) {
     val busy = controller.busy
     val title = stringResource(R.string.setup_title)
     val hint = stringResource(R.string.setup_hint)
+    val pairHint = stringResource(R.string.setup_pair_hint)
+    val none = stringResource(R.string.found_none)
+    val found = controller.found
     Page {
         line(title)
         line(hint, Color.LightGray)
-        field(R.string.address, address, { address = it }, type = KeyboardType.Uri)
+        line(pairHint, Color.LightGray)
         field(R.string.fingerprint, pin, { pin = it })
+        action(R.string.find_server, !busy && pin.isNotBlank()) { controller.find(pin) }
+        if (found != null && found.isEmpty()) line(none)
+        found?.forEach { server ->
+            item {
+                Chip(
+                    label = { Text(server, maxLines = 3) },
+                    onClick = { address = server },
+                    enabled = !busy,
+                    colors = ChipDefaults.secondaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        field(R.string.address, address, { address = it }, type = KeyboardType.Uri)
         field(R.string.station_key, key, { key = it }, secret = true)
         failure(failed)
         action(R.string.save, !busy, main = true) { controller.saveSetup(address, pin, key) }
@@ -166,8 +184,11 @@ private fun MachinesScreen(controller: Controller) {
     val working = stringResource(R.string.working)
     val none = stringResource(R.string.no_machines)
     val hidden = stringResource(R.string.more_hidden, left)
+    val waiting = rows.count { it.waits != null }
+    val waitingText = stringResource(R.string.waiting_count, waiting)
     Page {
         if (busy) line(working)
+        if (waiting > 0) line(waitingText, Color(0xFFFFB000))
         failure(failed)
         if (!busy && failed == null && rows.isEmpty()) line(none)
         rows.forEach { machine ->
@@ -175,9 +196,9 @@ private fun MachinesScreen(controller: Controller) {
                 Chip(
                     label = { Text(machine.name, maxLines = 2) },
                     secondaryLabel = { Text(machine.state, maxLines = 2) },
-                    onClick = { controller.askHold(machine) },
+                    onClick = { controller.tap(machine) },
                     enabled = !busy,
-                    colors = ChipDefaults.secondaryChipColors(),
+                    colors = if (machine.waits == null) ChipDefaults.secondaryChipColors() else ChipDefaults.chipColors(backgroundColor = Color(0xFF6B3A00)),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -212,6 +233,17 @@ private fun OptionsScreen(controller: Controller) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        item {
+            val every = setup.refreshSeconds
+            val choices = Setup.REFRESH_CHOICES
+            Chip(
+                label = { Text(if (every == 0) stringResource(R.string.refresh_off) else stringResource(R.string.refresh_every, every), maxLines = 3) },
+                onClick = { controller.refreshEvery(choices[(choices.indexOf(every) + 1) % choices.size]) },
+                enabled = !busy,
+                colors = ChipDefaults.secondaryChipColors(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         action(R.string.log_out, !busy && setup.token.isNotEmpty()) { controller.logout() }
         action(R.string.change_setup, !busy) { controller.changeSetup() }
         action(R.string.back, !busy) { controller.back() }
@@ -228,6 +260,17 @@ private fun ConfirmScreen(controller: Controller, machine: MachineRow?) {
         if (busy) line(working)
         action(R.string.confirm, !busy, main = true) { controller.confirm() }
         action(R.string.cancel, !busy) { controller.back() }
+    }
+}
+
+/** A job that waits for the operator: what it waits for, and no order. */
+@Composable
+private fun WaitingScreen(controller: Controller, machine: MachineRow) {
+    Page {
+        line(machine.name)
+        line(machine.state, Color(0xFFFFB000))
+        line(machine.waits.orEmpty())
+        action(R.string.back, true) { controller.back() }
     }
 }
 

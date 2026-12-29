@@ -34,4 +34,10 @@ GPL-3.0-or-later - see LICENSE
     <string name="error_station">Questa chiave non è di una stazione dell\'applicazione watch.</string>
     <string name="error_credentials">Nome o password errati.</string>
     <string name="error_other">La richiesta non è riuscita.</string>
+    <string name="setup_pair_hint">Oppure digita o incolla come impronta il testo di abbinamento di Studio (eh3d-pin:…) e cerca il server.</string>
+    <string name="find_server">Cerca il server</string>
+    <string name="found_none">Nessun server trovato dimostra questa impronta.</string>
+    <string name="waiting_count">Ti aspettano: %1$d</string>
+    <string name="refresh_off">Aggiorna se aperta: no</string>
+    <string name="refresh_every">Aggiorna se aperta: ogni %1$d s</string>
 </resources>

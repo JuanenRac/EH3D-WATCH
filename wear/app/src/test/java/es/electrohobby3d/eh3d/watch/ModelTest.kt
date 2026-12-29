@@ -35,7 +35,7 @@ class ModelTest {
 
     @Test
     fun no_request_starts_or_moves_anything() {
-        assertEquals(listOf("check", "login", "status", "hold", "stop_all", "logout"), Op.entries.map { it.word })
+        assertEquals(listOf("check", "find", "login", "status", "hold", "stop_all", "logout"), Op.entries.map { it.word })
     }
 
     @Test
@@ -55,6 +55,20 @@ class ModelTest {
         assertEquals(listOf(MachineRow("m", "M", "busy 4%", true)), reply.machines)
         assertEquals(2, reply.left)
         assertEquals(listOf("a", "b"), reply.lines)
+    }
+
+    @Test
+    fun the_look_by_itself_is_off_unless_one_of_its_times_is_chosen() {
+        assertEquals(0, Setup().refreshSeconds)
+        assertEquals(30, Setup.fromJson(setup.copy(refreshSeconds = 30).toJson()).refreshSeconds)
+        assertEquals(0, Setup.fromJson("""{"refresh_s":1}""").refreshSeconds)
+    }
+
+    @Test
+    fun a_job_that_waits_and_the_servers_of_a_search_are_read() {
+        val reply = parseReply("""{"ok":true,"token":"","machines":[{"id":"m","name":"M","state":"s","waits":"go"},{"id":"n","name":"N","state":"s","waits":null}],"servers":["https://a:443"]}""")
+        assertEquals(listOf("go", null), reply.machines.map { it.waits })
+        assertEquals(listOf("https://a:443"), reply.servers)
     }
 
     @Test

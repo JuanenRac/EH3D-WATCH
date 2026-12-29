@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Wear OS: a job that waits for the operator has its own screen (simulator and test server only, not tried on a watch):** the list says what it waits for (tool change, spindle start, confirmation to go on, to switch on or to take the tool down), marks the machine and counts how many wait. It is a notice only: no order can be asked for that job, nothing is answered from the watch and "pause all" sends it nothing and says so. The command line says the same (`status`, `hold`, `stop-all`).
+- **Wear OS: "Find the server" in the set-up (not tried on a watch or a real network):** with the fingerprint or the `eh3d-pin:` text of pairing written, the watch looks on the local network (and at the host the text names, if it names one) and offers only the addresses that prove the pin. Only TLS handshakes are made: nothing of the person or of the station is sent.
+- **Wear OS: the machines are looked at again while the application is in front, if chosen (not tried on a watch):** off (the value it starts with), every 15, 30 or 60 seconds under Options. It only reads, stops when the application is not in front and runs only on the list of machines.
+
+### Changed
+
+- **A job that waits for the operator is no longer shown as held (changes behaviour):** before, the question of a tool change or of the spindle was shown as "held", `hold` said it was held already and "pause all" counted it as paused already. Now it is told as waiting, `hold` sends nothing and says to go to the machine, and "pause all" lists it first as waiting. A job paused by the operator is still shown as held.
+
 ### Fixed
 
 - **`scenarios` and `settings` with a surplus argument are a wrong use (fix, changes behaviour):** they ignored it and ended with 0; they now say so and end with 2.

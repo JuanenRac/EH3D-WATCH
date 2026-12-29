@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-93-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-98-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.4-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="成熟度：脚手架">
 </p>
 
 ---
 
-**如实说明 - 目前实际能运行的内容：** 一个 Rust 库、一个命令行（`eh3d-watch`），以及使用同一套逻辑的 Wear OS 应用。Rust 逻辑有 93 个在电脑上运行的测试；CI 构建应用并在手表模拟器上打开它。命令行默认连接模拟器；两者都可以通过 HTTPS 与 EH3D-SERVER 通信，但只针对测试生成的服务器试过。从未在真实手表、真实 EH3D-SERVER 或机器上试过。
+**如实说明 - 目前实际能运行的内容：** 一个 Rust 库、一个命令行（`eh3d-watch`），以及使用同一套逻辑的 Wear OS 应用。Rust 逻辑有 98 个在电脑上运行的测试；CI 构建应用并在手表模拟器上打开它。命令行默认连接模拟器；两者都可以通过 HTTPS 与 EH3D-SERVER 通信，但只针对测试生成的服务器试过。从未在真实手表、真实 EH3D-SERVER 或机器上试过。
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.0.4` |
 | 成熟度 | 脚手架 |
-| 测试 | 93 |
+| 测试 | 98 |
 | 技术栈 | Rust、Kotlin（Wear OS 应用） |
 | 真实硬件 | 否：仅针对模拟器 |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | 领域 | 状态 | 在本仓库中的含义 |
 |---|---|---|
 | 软件 | 🟡 | 库、命令行和 Wear OS 应用，带模拟器和到服务器的 HTTPS 连接。 |
-| 测试 | 🟡 | 93 个 Rust 测试通过（`cargo test`），针对模拟器和带自签证书的测试服务器；应用有自己的测试，并由 CI 在模拟器上打开。 |
+| 测试 | 🟡 | 98 个 Rust 测试通过（`cargo test`），针对模拟器和带自签证书的测试服务器；应用有自己的测试，并由 CI 在模拟器上打开。 |
 | 实际使用 | 🔴 | 从未在真实手表、真实 EH3D-SERVER 或机器上运行过。 |
 | 文档 | 🟡 | 八种语言的 README、范围、需求、状态、安全策略和变更日志。 |
 
@@ -104,9 +104,11 @@ cargo run -- logout --config watch.cfg
 
 **在手表上使用（Wear OS 3 及以上）。** CI 工作流 `EH3D Wear OS` 产出两个文件：可安装试用的调试版 APK（`adb install EH3D-WATCH-wear-debug.apk`），以及发布前才签名的未签名正式版 APK。在手表上输入服务器的 `https://` 地址、证书指纹（64 位十六进制，或 `eh3d-pin:` 文本）和应用 `watch` 的工作站密钥，然后登录。暂停任务和“全部暂停”默认关闭，需在“选项”中开启，每条指令都要在屏幕上确认。设置和会话用手表的密钥库加密保存，密码不保存。
 
+等待操作员的任务会显示其等待的内容，仅作提示：手表上不会应答或下达任何指令。“查找服务器”只列出本地网络中能证明已输入的指纹或 `eh3d-pin:` 文本的地址。在“选项”中可设置应用处于前台时每 15、30 或 60 秒重新读取机器状态（默认关闭）。以上均未在真实手表上试过。
+
 ## 🧪 测试
 
-`cargo test --workspace` 在电脑上针对模拟器和测试服务器运行 93 个测试。CI 在 Linux 和 Windows 上检查格式、将警告视为错误的 clippy 和测试，还运行 Wear OS 应用的测试与 lint、在手表模拟器上启动应用，以及仓库和图片检查。
+`cargo test --workspace` 在电脑上针对模拟器和测试服务器运行 98 个测试。CI 在 Linux 和 Windows 上检查格式、将警告视为错误的 clippy 和测试，还运行 Wear OS 应用的测试与 lint、在手表模拟器上启动应用，以及仓库和图片检查。
 
 ```bash
 cargo test

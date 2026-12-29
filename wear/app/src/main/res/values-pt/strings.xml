@@ -34,4 +34,10 @@ GPL-3.0-or-later - see LICENSE
     <string name="error_station">Esta chave não é de uma estação da aplicação watch.</string>
     <string name="error_credentials">Nome ou palavra-passe errados.</string>
     <string name="error_other">O pedido falhou.</string>
+    <string name="setup_pair_hint">Ou escreva ou cole como impressão digital o texto de emparelhamento do Studio (eh3d-pin:…) e procure o servidor.</string>
+    <string name="find_server">Procurar o servidor</string>
+    <string name="found_none">Nenhum servidor encontrado comprova esta impressão digital.</string>
+    <string name="waiting_count">À sua espera: %1$d</string>
+    <string name="refresh_off">Atualizar com a app aberta: não</string>
+    <string name="refresh_every">Atualizar com a app aberta: a cada %1$d s</string>
 </resources>

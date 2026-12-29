@@ -37,6 +37,8 @@ struct State {
     forgot: bool,
     /// How many connections are cut before the handshake.
     cut: usize,
+    /// The job of the fleet waits for a tool change.
+    waiting: bool,
 }
 
 struct TestServer {
@@ -75,6 +77,9 @@ fn answer(state: &mut State, line: &str, head: &str, body: &str) -> (u16, String
     match line {
         "POST /api/v1/auth/refresh" => ok(r#"{"expires_s":3600}"#),
         "POST /api/v1/auth/logout" => ok(r#"{"ok":true}"#),
+        "GET /api/v1/fleet" if state.waiting => ok(
+            r#"{"machines":[{"id":"drill","name":"Drill","state":"waiting","job":{"id":"j1","percent":30,"pause":{"kind":"tool_change","tool":4,"question":"q1"}}}]}"#,
+        ),
         "GET /api/v1/fleet" => ok(
             r#"{"machines":[{"id":"drill","name":"Drill","state":"busy","job":{"id":"j1","percent":30,"pause":null}}]}"#,
         ),
@@ -570,4 +575,52 @@ fn a_pinned_authority_takes_only_a_certificate_it_signed() {
     );
     assert_eq!(answer["ok"], false, "{answer}");
     assert!(impostor.seen().is_empty());
+}
+
+#[test]
+fn a_search_offers_only_the_servers_that_prove_the_pin() {
+    let server = start();
+    let other = start();
+    let announced = |s: &TestServer| format!("https://127.0.0.1:{}", s.port);
+    let found = Fixed(vec![announced(&other), announced(&server)]);
+    let timeout = std::time::Duration::from_secs(5);
+    let proven = eh3d_watch::server::find_pinned(&server.pin, &found, timeout).unwrap();
+    assert_eq!(proven, [announced(&server)]);
+    // nothing of the person or of the station is sent to find out
+    assert!(server.seen().is_empty());
+    assert!(other.seen().is_empty());
+    let none = eh3d_watch::server::find_pinned(&"ab".repeat(32), &found, timeout).unwrap();
+    assert!(none.is_empty());
+}
+
+#[test]
+fn the_application_tells_a_job_that_waits_and_sends_it_nothing() {
+    let server = start();
+    let pin = server.pin.clone();
+    let token = app_login(&server, &pin);
+    server.state.lock().unwrap().waiting = true;
+    let answer = request(
+        &server,
+        &pin,
+        "status",
+        json!({"token": token, "soft_hold": true}),
+    );
+    let drill = &answer["machines"][0];
+    assert_eq!(
+        drill["state"], "waits for you: change the tool 4",
+        "{answer}"
+    );
+    assert_eq!(drill["can_hold"], false);
+    assert!(drill["waits"]
+        .as_str()
+        .unwrap()
+        .contains("go to the machine"));
+    let held = request(
+        &server,
+        &pin,
+        "hold",
+        json!({"token": token, "soft_hold": true, "confirmed": true, "machine": "drill"}),
+    );
+    assert_eq!(held["ok"], true, "{held}");
+    assert!(!server.seen().iter().any(|l| l.ends_with("/pause")));
 }

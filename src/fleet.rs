@@ -25,6 +25,23 @@ pub enum State {
     Other(String),
 }
 
+/// What a job that waits for the operator asks for. It is only told: nothing is answered from the watch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ask {
+    /// Change the tool, to the one with this number when the server says it.
+    ToolChange(Option<u8>),
+    /// Start the spindle.
+    SpindleStart,
+    /// Say that the job goes on.
+    Resume,
+    /// Say yes to the spindle or the laser switching on again.
+    SwitchOn,
+    /// Say yes to the tool going down into the work.
+    Plunge,
+    /// Something this version does not know.
+    Other,
+}
+
 /// The job that is active on a machine.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Job {
@@ -32,8 +49,10 @@ pub struct Job {
     pub id: String,
     /// How far it is, from 0 to 100.
     pub percent: f64,
-    /// Whether the job is held (a `pause` that is not null or false).
+    /// Whether the job is held (a `pause` that is not null or false and is not a question for the operator).
     pub held: bool,
+    /// What the operator is asked at the machine, when the job waits for that.
+    pub asks: Option<Ask>,
 }
 
 /// One machine of the workshop.
@@ -74,7 +93,27 @@ fn input(why: impl Into<String>) -> WatchError {
     WatchError::Input(why.into())
 }
 
-fn job_of(machine_id: &str, value: &Value) -> Result<Option<Job>, WatchError> {
+/// What the `pause` of a job asks the operator. `waiting` is whether the machine is said to wait; a pause of the kind `hold` is the
+/// operator's own, so it is a held job and no question.
+fn asks_of(pause: Option<&Value>, waiting: bool) -> Option<Ask> {
+    let flag = |key: &str| pause.and_then(|p| p.get(key)) == Some(&Value::Bool(true));
+    match pause.and_then(|p| text(p, "kind")) {
+        Some("hold") => None,
+        Some("tool_change") => Some(Ask::ToolChange(
+            pause
+                .and_then(|p| p.get("tool"))
+                .and_then(Value::as_u64)
+                .and_then(|t| u8::try_from(t).ok()),
+        )),
+        Some("spindle_start") => Some(Ask::SpindleStart),
+        Some("resume") if flag("power_on") => Some(Ask::SwitchOn),
+        Some("resume") if flag("plunge") => Some(Ask::Plunge),
+        Some("resume") => Some(Ask::Resume),
+        _ => waiting.then_some(Ask::Other),
+    }
+}
+
+fn job_of(machine_id: &str, value: &Value, waiting: bool) -> Result<Option<Job>, WatchError> {
     if value.is_null() {
         return Ok(None);
     }
@@ -98,14 +137,17 @@ fn job_of(machine_id: &str, value: &Value) -> Result<Option<Job>, WatchError> {
                 ))
             })?,
     };
-    let held = !matches!(
-        value.get("pause"),
-        None | Some(Value::Null | Value::Bool(false))
-    );
+    let asks = asks_of(value.get("pause"), waiting);
+    let held = asks.is_none()
+        && !matches!(
+            value.get("pause"),
+            None | Some(Value::Null | Value::Bool(false))
+        );
     Ok(Some(Job {
         id: id.to_string(),
         percent,
         held,
+        asks,
     }))
 }
 
@@ -151,7 +193,11 @@ impl Fleet {
                 }
                 None => return Err(input(format!("{id}: the machine has no state"))),
             };
-            let job = job_of(id, item.get("job").unwrap_or(&Value::Null))?;
+            let job = job_of(
+                id,
+                item.get("job").unwrap_or(&Value::Null),
+                state == State::Waiting,
+            )?;
             machines.push(Machine {
                 id: id.to_string(),
                 name,
@@ -210,6 +256,39 @@ mod tests {
                 "{pause}"
             );
         }
+    }
+
+    #[test]
+    fn a_question_for_the_operator_is_told_apart_from_a_held_job() {
+        let job = |state: &str, pause: &str| {
+            let body = format!(
+                r#"{{"machines":[{{"id":"m","state":"{state}","job":{{"id":"j","pause":{pause}}}}}]}}"#
+            );
+            let fleet = Fleet::parse(&body, BIG).unwrap();
+            let job = fleet.machines[0].job.clone().unwrap();
+            (job.asks, job.held)
+        };
+        for (pause, asks) in [
+            (
+                r#"{"kind":"tool_change","tool":3}"#,
+                Ask::ToolChange(Some(3)),
+            ),
+            (
+                r#"{"kind":"tool_change","tool":999}"#,
+                Ask::ToolChange(None),
+            ),
+            (r#"{"kind":"spindle_start","tool":null}"#, Ask::SpindleStart),
+            (r#"{"kind":"resume"}"#, Ask::Resume),
+            (r#"{"kind":"resume","power_on":true}"#, Ask::SwitchOn),
+            (r#"{"kind":"resume","plunge":true}"#, Ask::Plunge),
+            (r#"{"kind":"something_new"}"#, Ask::Other),
+            ("null", Ask::Other),
+        ] {
+            assert_eq!(job("waiting", pause), (Some(asks), false), "{pause}");
+        }
+        // the operator's own pause is a held job, not a question
+        assert_eq!(job("waiting", r#"{"kind":"hold"}"#), (None, true));
+        assert_eq!(job("busy", "null"), (None, false));
     }
 
     #[test]

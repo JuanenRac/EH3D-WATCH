@@ -12,7 +12,9 @@ import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -21,6 +23,8 @@ sealed interface Screen {
     data object Login : Screen
     data object Machines : Screen
     data object Options : Screen
+    /** A job that waits for the operator at the machine: only told, nothing can be ordered from here. */
+    data class Waiting(val machine: MachineRow) : Screen
     /** The question before an order: [machine] is null for the pause of every machine. */
     data class Confirm(val machine: MachineRow?) : Screen
     data class Result(val lines: List<String>) : Screen
@@ -38,6 +42,7 @@ class Controller(
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val lang: () -> String = { Locale.getDefault().toLanguageTag() },
+    private val wait: suspend (Long) -> Unit = { delay(it) },
     private val call: (String) -> String,
 ) {
     var setup by mutableStateOf(keeper.load())
@@ -54,7 +59,16 @@ class Controller(
     var failure by mutableStateOf<Reply?>(null)
         private set
 
+    /** The servers that proved the pin in the last search, or null when there was none. */
+    var found by mutableStateOf<List<String>?>(null)
+        private set
+
     private var renewed = false
+    private var open = false
+    private var ticking: Job? = null
+
+    /** Counts the requests of the person, so that the answer of a look by itself that started before one is dropped. */
+    private var asked = 0
 
     private fun keep(next: Setup) {
         setup = next
@@ -63,6 +77,7 @@ class Controller(
 
     private fun run(op: Op, extra: Extra = Extra(), then: (Reply) -> Unit) {
         if (busy) return
+        asked++
         busy = true
         failure = null
         scope.launch {
@@ -81,13 +96,68 @@ class Controller(
     }
 
     fun resumed() {
+        open = true
         if (screen == Screen.Machines) refresh()
+        tick()
+    }
+
+    /** The application is no longer in front: nothing is asked by itself until it is again. */
+    fun paused() {
+        open = false
+        tick()
+    }
+
+    fun refreshEvery(seconds: Int) {
+        if (seconds !in Setup.REFRESH_CHOICES) return
+        keep(setup.copy(refreshSeconds = seconds))
+        tick()
+    }
+
+    private fun tick() {
+        ticking?.cancel()
+        val every = setup.refreshSeconds
+        if (!open || every == 0) return
+        ticking = scope.launch {
+            while (true) {
+                wait(every * 1000L)
+                lookAgain()
+            }
+        }
+    }
+
+    /** One look by itself: only while the list is shown, never at the same time as a request of the person, and it sends no order. */
+    private suspend fun lookAgain() {
+        if (busy || screen != Screen.Machines) return
+        val mine = asked
+        val request = buildRequest(Op.Status, setup, lang())
+        val reply = withContext(io) { parseReply(runCatching { call(request) }.getOrDefault("")) }
+        if (mine != asked || busy || screen != Screen.Machines) return
+        reply.token?.let { if (it != setup.token) keep(setup.copy(token = it)) }
+        failure = if (reply.ok) null else reply
+        machines = reply.machines
+        left = reply.left
+        if (reply.failure == Failure.Session) screen = Screen.Login
+    }
+
+    /** Looks for the servers that prove the pin written in the set-up; nothing of the person or of the station is sent. */
+    fun find(pin: String) {
+        if (busy || pin.isBlank()) return
+        busy = true
+        failure = null
+        found = null
+        scope.launch {
+            val request = buildRequest(Op.Find, Setup(pin = pin.trim()), lang())
+            val reply = withContext(io) { parseReply(runCatching { call(request) }.getOrDefault("")) }
+            busy = false
+            if (reply.ok) found = reply.servers else failure = reply
+        }
     }
 
     /** A new set-up: the session of the old one is dropped. */
     fun saveSetup(address: String, pin: String, stationKey: String) {
         if (busy) return
         val next = setup.copy(address = address.trim(), pin = pin.trim(), stationKey = stationKey.trim(), token = "")
+        asked++
         busy = true
         failure = null
         scope.launch {
@@ -96,6 +166,7 @@ class Controller(
             if (reply.ok) {
                 keep(next)
                 machines = emptyList()
+                found = null
                 screen = Screen.Login
             } else {
                 failure = reply
@@ -120,8 +191,13 @@ class Controller(
         }
     }
 
+    /** A machine of the list was touched: a job that waits is told; a running one is offered its pause when that is switched on. */
+    fun tap(machine: MachineRow) {
+        if (machine.waits == null) askHold(machine) else if (!busy) screen = Screen.Waiting(machine)
+    }
+
     fun askHold(machine: MachineRow) {
-        if (!busy && setup.softHold && machine.canHold) screen = Screen.Confirm(machine)
+        if (!busy && setup.softHold && machine.canHold && machine.waits == null) screen = Screen.Confirm(machine)
     }
 
     fun askPauseAll() {
@@ -150,6 +226,7 @@ class Controller(
     fun changeSetup() {
         if (busy) return
         failure = null
+        found = null
         screen = Screen.SetUp
     }
 
@@ -159,7 +236,7 @@ class Controller(
     fun back(): Boolean {
         if (busy) return true
         val to = when (screen) {
-            is Screen.Confirm, is Screen.Result, Screen.Options -> if (setup.token.isEmpty()) Screen.Login else Screen.Machines
+            is Screen.Confirm, is Screen.Result, is Screen.Waiting, Screen.Options -> if (setup.token.isEmpty()) Screen.Login else Screen.Machines
             Screen.SetUp -> if (!setup.complete) return false else if (setup.token.isEmpty()) Screen.Login else Screen.Machines
             Screen.Login, Screen.Machines -> return false
         }

@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-93-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-98-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.4-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturità: impalcatura">
 </p>
 
 ---
 
-**Verifica onesta - cosa funziona davvero oggi:** una libreria Rust, una riga di comando (`eh3d-watch`) e un'applicazione per Wear OS che usa la stessa logica. La logica in Rust ha 93 test eseguiti su un computer; la CI compila l'applicazione e la apre su un emulatore di orologio. Di serie la riga di comando lavora con un simulatore; entrambe possono parlare con EH3D-SERVER in HTTPS, provato solo con un server creato dai test. Nulla è stato provato su un orologio reale, con un EH3D-SERVER reale o su una macchina.
+**Verifica onesta - cosa funziona davvero oggi:** una libreria Rust, una riga di comando (`eh3d-watch`) e un'applicazione per Wear OS che usa la stessa logica. La logica in Rust ha 98 test eseguiti su un computer; la CI compila l'applicazione e la apre su un emulatore di orologio. Di serie la riga di comando lavora con un simulatore; entrambe possono parlare con EH3D-SERVER in HTTPS, provato solo con un server creato dai test. Nulla è stato provato su un orologio reale, con un EH3D-SERVER reale o su una macchina.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versione | `0.0.4` |
 | Maturità | Impalcatura |
-| Test | 93 |
+| Test | 98 |
 | Tecnologie | Rust, Kotlin (applicazione Wear OS) |
 | Su hardware reale | No: solo contro un simulatore |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Area | Stato | Cosa significa qui |
 |---|---|---|
 | Software | 🟡 | Libreria, riga di comando e applicazione Wear OS, con simulatore e collegamento HTTPS al server. |
-| Test | 🟡 | 93 test Rust superati (`cargo test`) con il simulatore e un server di prova con un proprio certificato; l'applicazione ha i suoi test e la CI la apre su un emulatore. |
+| Test | 🟡 | 98 test Rust superati (`cargo test`) con il simulatore e un server di prova con un proprio certificato; l'applicazione ha i suoi test e la CI la apre su un emulatore. |
 | Uso reale | 🔴 | Mai eseguito su un orologio reale, con un EH3D-SERVER reale o su una macchina. |
 | Documentazione | 🟡 | README in otto lingue, ambito, requisiti, stato, politica di sicurezza e registro delle modifiche. |
 
@@ -104,9 +104,11 @@ cargo run -- logout --config watch.cfg
 
 **Su un orologio (Wear OS 3 o successivo).** Il flusso di CI `EH3D Wear OS` lascia due file: un APK di debug, installabile per una prova (`adb install EH3D-WATCH-wear-debug.apk`), e un APK di release senza firma, che viene firmato prima della pubblicazione. Sull'orologio scrivi l'indirizzo `https://` del server, l'impronta del suo certificato (64 cifre esadecimali o il testo `eh3d-pin:`) e la chiave di una stazione dell'applicazione `watch`; poi accedi. La pausa di un lavoro e la «pausa di tutto» restano disattivate finché non le attivi in Opzioni, e ogni ordine chiede conferma sullo schermo. La configurazione e la sessione sono sigillate con l'archivio chiavi dell'orologio e la password non viene conservata.
 
+Un lavoro che attende l'operatore è mostrato con ciò che attende, solo come avviso: dall'orologio non si risponde né si ordina nulla. «Cerca il server» propone solo gli indirizzi della rete locale che dimostrano l'impronta o il testo `eh3d-pin:` già scritto. In Opzioni le macchine si possono rileggere ogni 15, 30 o 60 secondi mentre l'applicazione è in primo piano (all'inizio disattivato). Nulla di questo è stato provato su un orologio reale.
+
 ## 🧪 Test
 
-`cargo test --workspace` esegue 93 test su un computer, con il simulatore e un server di prova. La CI controlla il formato, clippy con gli avvisi come errori e i test su Linux e Windows, i test e il lint dell'applicazione Wear OS, un avvio dell'applicazione su un emulatore di orologio e i controlli del repository e delle sue immagini.
+`cargo test --workspace` esegue 98 test su un computer, con il simulatore e un server di prova. La CI controlla il formato, clippy con gli avvisi come errori e i test su Linux e Windows, i test e il lint dell'applicazione Wear OS, un avvio dell'applicazione su un emulatore di orologio e i controlli del repository e delle sue immagini.
 
 ```bash
 cargo test

@@ -7,6 +7,7 @@ package es.electrohobby3d.eh3d.watch
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,6 +25,13 @@ class ControllerTest {
         Controller(Memory(setup), CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, { "en" }) { text ->
             asked += JSONObject(text)
             answer(asked.last().getString("op"))
+        }
+
+    /** A controller whose times pass only when the test says so: each thing sent to [time] ends one wait. */
+    private fun timed(setup: Setup, time: Channel<Unit>) =
+        Controller(Memory(setup), CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, { "en" }, { time.receive() }) { text ->
+            asked += JSONObject(text)
+            """{"ok":true,"token":"t","machines":[]}"""
         }
 
     private val ready = Setup("https://cm5.local", "ab", "key", "t")
@@ -60,6 +68,54 @@ class ControllerTest {
         assertEquals("m1", hold.getString("machine"))
         assertTrue(hold.getBoolean("confirmed"))
         assertEquals(Screen.Result(listOf("done")), c.screen)
+    }
+
+    @Test
+    fun a_job_that_waits_is_told_and_no_order_can_be_asked_for_it() {
+        val c = controller(ready.copy(softHold = true))
+        val waits = machine.copy(waits = "go")
+        c.askHold(waits)
+        assertEquals(Screen.Machines, c.screen)
+        c.tap(waits)
+        assertEquals(Screen.Waiting(waits), c.screen)
+        c.confirm()
+        assertTrue(asked.isEmpty())
+        c.back()
+        assertEquals(Screen.Machines, c.screen)
+    }
+
+    @Test
+    fun the_machines_are_looked_at_again_only_when_chosen_and_in_front() {
+        val time = Channel<Unit>(Channel.UNLIMITED)
+        val off = timed(ready, time)
+        off.resumed()
+        time.trySend(Unit)
+        assertEquals(1, asked.size)
+
+        val c = timed(ready.copy(refreshSeconds = 15), Channel<Unit>(Channel.UNLIMITED).also { it.trySend(Unit) })
+        asked.clear()
+        c.resumed()
+        // the look of coming to the front and the one of the time that passed; neither is an order
+        assertEquals(listOf("status", "status"), asked.map { it.getString("op") })
+        c.paused()
+        c.options()
+        c.refreshEvery(30)
+        assertEquals(30, c.setup.refreshSeconds)
+        assertEquals(2, asked.size)
+    }
+
+    @Test
+    fun a_search_sends_only_the_pin_and_keeps_the_session() {
+        val c = controller(ready) { """{"ok":true,"token":"","servers":["https://a:443"]}""" }
+        c.changeSetup()
+        c.find("  ")
+        assertTrue(asked.isEmpty())
+        c.find("ab")
+        assertEquals("find", asked.last().getString("op"))
+        assertEquals("", asked.last().getString("station_key"))
+        assertEquals("", asked.last().getString("token"))
+        assertEquals(listOf("https://a:443"), c.found)
+        assertEquals("t", c.setup.token)
     }
 
     @Test

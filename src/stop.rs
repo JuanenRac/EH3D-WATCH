@@ -24,6 +24,8 @@ const FLEET_KIND: &str = "bungard";
 /// How "pause all" ended for one machine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
+    /// The job waits for the operator at the machine: nothing was sent.
+    WaitsOperator,
     /// The server says the job is paused.
     Paused,
     /// The job was paused already.
@@ -208,6 +210,7 @@ mod tests {
             (Outcome::Paused, false),
             (Outcome::AlreadyPaused, false),
             (Outcome::NoJob, false),
+            (Outcome::WaitsOperator, true),
             (Outcome::Asked, true),
             (Outcome::NoPause, true),
             (Outcome::Refused, true),

@@ -122,7 +122,7 @@ impl Simulator {
             Scenario::Idle => ("idle", Value::Null),
             Scenario::Waiting => (
                 "waiting",
-                json!({"id": JOB_ID, "percent": 60.0, "items_done": 24, "items_total": 40, "pause": null}),
+                json!({"id": JOB_ID, "percent": 60.0, "items_done": 24, "items_total": 40, "pause": {"kind": "tool_change", "tool": 2, "question": "q1"}}),
             ),
             _ => (
                 "busy",

@@ -25,4 +25,9 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         controller.resumed()
     }
+
+    override fun onPause() {
+        controller.paused()
+        super.onPause()
+    }
 }
