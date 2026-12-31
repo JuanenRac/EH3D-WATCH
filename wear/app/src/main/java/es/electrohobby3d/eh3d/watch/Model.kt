@@ -18,13 +18,20 @@ data class Setup(
     val pauseAll: Boolean = false,
     /** Seconds between two looks at the machines while the application is open; 0 is off. */
     val refreshSeconds: Int = 0,
+    /** Seconds after which what was read is marked as old. */
+    val staleSeconds: Int = 60,
+    /** Whether the watch asks for its own Wi-Fi while the application is in front, instead of the link through the phone. Off to start with. */
+    val useWifi: Boolean = false,
+    /** An order left and its answer was not seen yet. */
+    val pendingOrder: Boolean = false,
 ) {
     /** Never shows the key or the session. */
-    override fun toString() = "Setup(address=$address, softHold=$softHold, pauseAll=$pauseAll, refreshSeconds=$refreshSeconds)"
+    override fun toString() = "Setup(address=$address, softHold=$softHold, pauseAll=$pauseAll, refreshSeconds=$refreshSeconds, staleSeconds=$staleSeconds, useWifi=$useWifi)"
 
     fun toJson(): String = JSONObject()
         .put("address", address).put("pin", pin).put("station_key", stationKey).put("token", token)
-        .put("soft_hold", softHold).put("pause_all", pauseAll).put("refresh_s", refreshSeconds).toString()
+        .put("soft_hold", softHold).put("pause_all", pauseAll).put("refresh_s", refreshSeconds)
+        .put("stale_s", staleSeconds).put("use_wifi", useWifi).put("pending_order", pendingOrder).toString()
 
     val complete: Boolean get() = address.isNotBlank() && pin.isNotBlank() && stationKey.isNotBlank()
 
@@ -32,10 +39,14 @@ data class Setup(
         /** The times that can be chosen for the look by itself; 0 is off, the value it starts with. */
         val REFRESH_CHOICES = listOf(0, 15, 30, 60)
 
+        /** The ages after which what was read can be marked as old, in seconds. */
+        val STALE_CHOICES = listOf(30, 60, 120, 300)
+
         /** The kept set-up, or an empty one (with the pauses off) when it is damaged. */
         fun fromJson(text: String?): Setup = try {
             val j = JSONObject(text.orEmpty())
-            Setup(j.optString("address"), j.optString("pin"), j.optString("station_key"), j.optString("token"), j.optBoolean("soft_hold", false), j.optBoolean("pause_all", false), j.optInt("refresh_s", 0).takeIf { it in REFRESH_CHOICES } ?: 0)
+            Setup(j.optString("address"), j.optString("pin"), j.optString("station_key"), j.optString("token"), j.optBoolean("soft_hold", false), j.optBoolean("pause_all", false), j.optInt("refresh_s", 0).takeIf { it in REFRESH_CHOICES } ?: 0,
+                j.optInt("stale_s", 60).takeIf { it in STALE_CHOICES } ?: 60, j.optBoolean("use_wifi", false), j.optBoolean("pending_order", false))
         } catch (_: JSONException) {
             Setup()
         }
@@ -72,6 +83,8 @@ data class Reply(
     val lines: List<String> = emptyList(),
     /** The addresses of the servers that proved the pin, of a search. */
     val servers: List<String> = emptyList(),
+    /** What was left out of the list of machines, or empty. */
+    val note: String = "",
 )
 
 fun parseReply(text: String): Reply = try {
@@ -91,6 +104,7 @@ fun parseReply(text: String): Reply = try {
         left = j.optInt("left", 0),
         lines = (0 until (lines?.length() ?: 0)).map { lines!!.getString(it) },
         servers = (0 until (servers?.length() ?: 0)).map { servers!!.getString(it) },
+        note = j.optString("note"),
     )
 } catch (_: JSONException) {
     Reply(ok = false, token = null, failure = Failure.Other)

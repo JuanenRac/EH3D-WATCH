@@ -13,4 +13,4 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 | Resuming a paused job from the watch | A machine that goes on needs a person looking at it | never planned from a phone or a watch |
 | Releasing a latched machine from the watch | The release is for an administrator who is looking at the machine | never planned |
 | Answering the question of a job that waits for the operator | The answer changes a tool or switches a spindle or a laser on: it needs a person at the machine | never planned from a watch |
-| Pausing a job that waits for the operator | It is already standing; the watch only tells it | the owner asks for it |
+| Pausing one machine of the work queue on its own | The watch shows those machines and "pause all" pauses them; one by one it pauses only the machines of the fleet | it is asked for |

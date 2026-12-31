@@ -41,4 +41,11 @@ GPL-3.0-or-later - see LICENSE
     <string name="waiting_count">Waiting for you: %1$d</string>
     <string name="refresh_off">Refresh while open: off</string>
     <string name="refresh_every">Refresh while open: every %1$d s</string>
+    <string name="pause_job">Pause this job</string>
+    <string name="read_age">Read %1$d s ago</string>
+    <string name="read_old">OLD: read %1$d s ago. Refresh.</string>
+    <string name="stale_after">Mark as old after %1$d s</string>
+    <string name="use_wifi_switch">Use the Wi-Fi of the watch</string>
+    <string name="order_unanswered">An order was sent and its answer was not seen. Look at the machines and use their stop buttons.</string>
+    <string name="no_local_network">Without the permission for nearby devices the server cannot be reached. Allow it in the settings of the watch.</string>
 </resources>

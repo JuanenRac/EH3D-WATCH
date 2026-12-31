@@ -40,4 +40,11 @@ GPL-3.0-or-later - see LICENSE
     <string name="waiting_count">等待操作：%1$d</string>
     <string name="refresh_off">打开时自动刷新：关</string>
     <string name="refresh_every">打开时自动刷新：每 %1$d 秒</string>
+    <string name="pause_job">暂停此任务</string>
+    <string name="read_age">%1$d 秒前读取</string>
+    <string name="read_old">旧数据：%1$d 秒前读取。请刷新。</string>
+    <string name="stale_after">超过 %1$d 秒标记为旧数据</string>
+    <string name="use_wifi_switch">使用手表的 Wi-Fi</string>
+    <string name="order_unanswered">指令已发送，但未看到回复。请查看机器并使用其停止按钮。</string>
+    <string name="no_local_network">没有“附近的设备”权限，无法连接服务器。请在手表设置中授予权限。</string>
 </resources>

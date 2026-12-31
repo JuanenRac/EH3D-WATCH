@@ -14,6 +14,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,6 +39,12 @@ class ControllerTest {
             asked += JSONObject(text)
             """{"ok":true,"token":"t","machines":[]}"""
         }
+
+    private class Radio : WifiHold {
+        val calls = mutableListOf<String>()
+        override fun hold() { calls += "hold" }
+        override fun release() { calls += "release" }
+    }
 
     private val ready = Setup("https://cm5.local", "ab", "key", "t")
     private val machine = MachineRow("m1", "M", "busy", true)
@@ -124,6 +132,65 @@ class ControllerTest {
         c.refreshEvery(30)
         assertEquals(30, c.setup.refreshSeconds)
         assertEquals(2, asked.size)
+    }
+
+    @Test
+    fun what_was_read_long_ago_is_marked_as_old() {
+        var clock = 1_000L
+        val c = Controller(Memory(ready), CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, { "en" }, now = { clock }) {
+            """{"ok":true,"token":"t","machines":[],"note":"A list is missing"}"""
+        }
+        assertNull(c.ageSeconds())
+        c.refresh()
+        assertEquals("A list is missing", c.note)
+        clock += 59_000
+        assertFalse(c.isOld())
+        clock += 1_000
+        assertTrue(c.isOld())
+        assertEquals(60L, c.ageSeconds())
+    }
+
+    @Test
+    fun an_order_is_written_down_until_its_answer_is_seen() {
+        val memory = Memory(ready.copy(softHold = true))
+        var written = false
+        val c = Controller(memory, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, { "en" }) {
+            written = memory.kept.pendingOrder
+            """{"ok":true,"token":"t","lines":["done"]}"""
+        }
+        c.askHold(machine)
+        c.confirm()
+        assertTrue(written)
+        assertFalse(memory.kept.pendingOrder)
+    }
+
+    @Test
+    fun a_start_after_an_order_with_no_answer_says_so() {
+        val memory = Memory(ready.copy(pendingOrder = true))
+        val c = Controller(memory, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, { "en" }) { """{"ok":true,"token":"t","machines":[]}""" }
+        assertEquals(Screen.Unanswered, c.screen)
+        c.seenUnanswered()
+        assertEquals(Screen.Machines, c.screen)
+        assertFalse(memory.kept.pendingOrder)
+    }
+
+    @Test
+    fun the_wifi_of_the_watch_is_held_only_when_chosen_and_in_front() {
+        val radio = Radio()
+        val c = Controller(Memory(ready), CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, { "en" }, wifi = radio) { """{"ok":true,"token":"t","machines":[]}""" }
+        c.resumed()
+        assertFalse("hold" in radio.calls)
+        c.wifiSwitch(true)
+        assertEquals("hold", radio.calls.last())
+        c.paused()
+        assertEquals("release", radio.calls.last())
+    }
+
+    @Test
+    fun the_permission_of_the_local_network_is_missing_only_from_android_17() {
+        assertFalse(LocalNetwork.missing(36, false))
+        assertTrue(LocalNetwork.missing(37, false))
+        assertFalse(LocalNetwork.missing(37, true))
     }
 
     @Test

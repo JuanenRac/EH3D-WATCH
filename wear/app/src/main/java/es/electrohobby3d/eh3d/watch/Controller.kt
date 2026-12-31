@@ -28,12 +28,25 @@ sealed interface Screen {
     /** The question before an order: [machine] is null for the pause of every machine. */
     data class Confirm(val machine: MachineRow?) : Screen
     data class Result(val lines: List<String>) : Screen
+    /** An order left and the application ended before its answer: it is not known whether the machines were paused. */
+    data object Unanswered : Screen
 }
 
 /** Where the set-up is kept. */
 interface Keeper {
     fun load(): Setup
     fun save(setup: Setup): Boolean
+}
+
+/** The Wi-Fi of the watch, asked for while it is wanted and given back when it is not. */
+interface WifiHold {
+    fun hold()
+    fun release()
+}
+
+private object NoWifi : WifiHold {
+    override fun hold() {}
+    override fun release() {}
 }
 
 /** What the screen shows and what it asks of the logic. One request at a time: while one is on its way, the buttons do nothing. */
@@ -43,11 +56,14 @@ class Controller(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val lang: () -> String = { Locale.getDefault().toLanguageTag() },
     private val wait: suspend (Long) -> Unit = { delay(it) },
+    /** Milliseconds that only rise; the watch gives the ones that also run while it sleeps. */
+    private val now: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val wifi: WifiHold = NoWifi,
     private val call: (String) -> String,
 ) {
     var setup by mutableStateOf(keeper.load())
         private set
-    var screen: Screen by mutableStateOf(firstScreen(setup))
+    var screen: Screen by mutableStateOf(if (setup.pendingOrder) Screen.Unanswered else firstScreen(setup))
         private set
     var busy by mutableStateOf(false)
         private set
@@ -62,6 +78,25 @@ class Controller(
     /** The servers that proved the pin in the last search, or null when there was none. */
     var found by mutableStateOf<List<String>?>(null)
         private set
+
+    /** What the last read of the machines left out, or empty. */
+    var note by mutableStateOf("")
+        private set
+
+    private var readAt by mutableStateOf<Long?>(null)
+
+    /** Seconds since the machines on the screen were read, or null when none were. */
+    fun ageSeconds(): Long? = readAt?.let { (now() - it) / 1000 }
+
+    /** Whether what is on the screen is too old to be taken as the state of now. */
+    fun isOld(): Boolean = (ageSeconds() ?: 0) >= setup.staleSeconds
+
+    private fun show(reply: Reply) {
+        machines = reply.machines
+        left = reply.left
+        note = reply.note
+        readAt = if (reply.ok) now() else null
+    }
 
     private var renewed = false
     private var open = false
@@ -80,23 +115,32 @@ class Controller(
         asked++
         busy = true
         failure = null
+        val order = op == Op.Hold || op == Op.StopAll
+        // written before it leaves: if the application ends before the answer, the next start says so
+        if (order) keep(setup.copy(pendingOrder = true))
         scope.launch {
-            val request = buildRequest(op, setup, lang(), extra)
-            // an order that left is not forgotten because the screen closed
-            val reply = withContext(NonCancellable + io) { parseReply(runCatching { call(request) }.getOrDefault("")) }
-            reply.token?.let { if (it != setup.token) keep(setup.copy(token = it)) }
-            busy = false
-            if (!reply.ok) {
-                failure = reply
-                machines = emptyList()
-                left = 0
+            // an order that left is not forgotten because the screen closed: neither the call nor what is done with its answer is cancelled
+            withContext(NonCancellable) {
+                val request = buildRequest(op, setup, lang(), extra)
+                val reply = withContext(io) { parseReply(runCatching { call(request) }.getOrDefault("")) }
+                reply.token?.let { if (it != setup.token) keep(setup.copy(token = it)) }
+                if (order) keep(setup.copy(pendingOrder = false))
+                busy = false
+                if (!reply.ok) {
+                    failure = reply
+                    machines = emptyList()
+                    left = 0
+                    note = ""
+                    readAt = null
+                }
+                then(reply)
             }
-            then(reply)
         }
     }
 
     fun resumed() {
         open = true
+        holdWifi()
         if (screen == Screen.Machines) refresh()
         tick()
     }
@@ -104,7 +148,28 @@ class Controller(
     /** The application is no longer in front: nothing is asked by itself until it is again. */
     fun paused() {
         open = false
+        holdWifi()
         tick()
+    }
+
+    private fun holdWifi() {
+        if (open && setup.useWifi) wifi.hold() else wifi.release()
+    }
+
+    fun wifiSwitch(on: Boolean) {
+        keep(setup.copy(useWifi = on))
+        holdWifi()
+    }
+
+    fun staleAfter(seconds: Int) {
+        if (seconds in Setup.STALE_CHOICES) keep(setup.copy(staleSeconds = seconds))
+    }
+
+    /** The person has read that an order got no answer. */
+    fun seenUnanswered() {
+        keep(setup.copy(pendingOrder = false))
+        screen = firstScreen(setup)
+        if (screen == Screen.Machines) refresh()
     }
 
     fun refreshEvery(seconds: Int) {
@@ -134,8 +199,7 @@ class Controller(
         if (mine != asked || busy || screen != Screen.Machines) return
         reply.token?.let { if (it != setup.token) keep(setup.copy(token = it)) }
         failure = if (reply.ok) null else reply
-        machines = reply.machines
-        left = reply.left
+        show(reply)
         if (reply.failure == Failure.Session) screen = Screen.Login
     }
 
@@ -166,6 +230,8 @@ class Controller(
             if (reply.ok) {
                 keep(next)
                 machines = emptyList()
+                note = ""
+                readAt = null
                 found = null
                 screen = Screen.Login
             } else {
@@ -184,20 +250,19 @@ class Controller(
     fun refresh() = run(Op.Status, Extra(renew = !renewed)) {
         if (it.ok) {
             renewed = true
-            machines = it.machines
-            left = it.left
+            show(it)
         } else if (it.failure == Failure.Session) {
             screen = Screen.Login
         }
     }
 
-    /** A machine of the list was touched: a job that waits is told; a running one is offered its pause when that is switched on. */
+    /** A machine of the list was touched: a job that waits is told, with its pause on that screen; a running one is offered its pause when that is switched on. */
     fun tap(machine: MachineRow) {
         if (machine.waits == null) askHold(machine) else if (!busy) screen = Screen.Waiting(machine)
     }
 
     fun askHold(machine: MachineRow) {
-        if (!busy && setup.softHold && machine.canHold && machine.waits == null) screen = Screen.Confirm(machine)
+        if (!busy && setup.softHold && machine.canHold) screen = Screen.Confirm(machine)
     }
 
     fun askPauseAll() {
@@ -217,6 +282,8 @@ class Controller(
 
     fun logout() = run(Op.Logout) {
         machines = emptyList()
+        note = ""
+        readAt = null
         keep(setup.copy(token = ""))
         screen = Screen.Login
     }
@@ -235,10 +302,14 @@ class Controller(
     /** The back gesture; false when there is nowhere to go back to. */
     fun back(): Boolean {
         if (busy) return true
+        if (screen == Screen.Unanswered) {
+            seenUnanswered()
+            return true
+        }
         val to = when (screen) {
             is Screen.Confirm, is Screen.Result, is Screen.Waiting, Screen.Options -> if (setup.token.isEmpty()) Screen.Login else Screen.Machines
             Screen.SetUp -> if (!setup.complete) return false else if (setup.token.isEmpty()) Screen.Login else Screen.Machines
-            Screen.Login, Screen.Machines -> return false
+            Screen.Login, Screen.Machines, Screen.Unanswered -> return false
         }
         failure = null
         screen = to

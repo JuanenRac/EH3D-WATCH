@@ -24,7 +24,7 @@ const FLEET_KIND: &str = "bungard";
 /// How "pause all" ended for one machine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
-    /// The job waits for the operator at the machine: nothing was sent.
+    /// The job waits for the operator at the machine: the server took the pause, and somebody still has to go to the machine.
     WaitsOperator,
     /// The server says the job is paused.
     Paused,
@@ -94,6 +94,8 @@ pub struct WorkMachine {
     pub name: String,
     /// The kind (`cnc`, `laser`, `printer3d`, `pnp`, `bambu`, ...).
     pub kind: String,
+    /// The word the server says for what it is doing, when it says one.
+    pub state: Option<String>,
     /// The active job: `Ok(None)` when there is none, `Err` when its identifier cannot be put in an address.
     pub job: Result<Option<String>, ()>,
     /// Whether the kind says it can pause a job of the queue.
@@ -169,6 +171,7 @@ pub fn work_machines(body: &str, max_body_bytes: usize) -> Result<Vec<WorkMachin
                 .map(str::to_string),
             name: name_of(&item),
             kind: kind.to_string(),
+            state: shown(item.get("state")),
             job,
             pauses: item
                 .pointer("/capabilities/pause")

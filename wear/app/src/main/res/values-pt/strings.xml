@@ -40,4 +40,11 @@ GPL-3.0-or-later - see LICENSE
     <string name="waiting_count">À sua espera: %1$d</string>
     <string name="refresh_off">Atualizar com a app aberta: não</string>
     <string name="refresh_every">Atualizar com a app aberta: a cada %1$d s</string>
+    <string name="pause_job">Pausar este trabalho</string>
+    <string name="read_age">Lido há %1$d s</string>
+    <string name="read_old">ANTIGO: lido há %1$d s. Atualize.</string>
+    <string name="stale_after">Marcar como antigo após %1$d s</string>
+    <string name="use_wifi_switch">Usar o Wi-Fi do relógio</string>
+    <string name="order_unanswered">Foi enviada uma ordem e a resposta não foi vista. Verifique as máquinas e use os botões de paragem.</string>
+    <string name="no_local_network">Sem a autorização de dispositivos próximos não é possível chegar ao servidor. Conceda-a nas definições do relógio.</string>
 </resources>

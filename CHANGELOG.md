@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **A job that waits for the operator is sent the pause (changes behaviour, simulator and test server only):** `hold`, the application and "pause all" asked for nothing, and the machine moved on as soon as somebody answered at it. The question itself is still answered only at the machine, and the watch says to go there.
+- **The screen shows every machine (simulator and test server only):** after the fleet come the machines of the work queue, the printers and the nodes, and a list that could not be read is told. Before, a workshop with no drilling machine was shown as having none.
+
+### Added
+
+- **Wear OS: the age of what is on the screen (not tried on a watch):** the list says how long ago it was read and marks it as old after a time chosen under Options (60 seconds at first).
+- **Wear OS: the permission of the local network of Android 17 (not tried on a watch):** declared, asked for when the application opens and said on the screen when a failed link may be for the lack of it.
+- **Wear OS: the Wi-Fi of the watch (not tried on a watch):** an option, off at first, that asks for the Wi-Fi of the watch while the application is in front, instead of the link through the phone.
+
+### Fixed
+
+- **Wear OS: the answer of an order is kept when the screen is closed or made again (fix):** the session and the result could be lost. If the application ends before the answer, the next start says that an order got no answer.
+- A change of documents only now runs the tests that read the documents.
+
 ## [0.0.5] - Watch: waiting-operator view and server discovery
 
 ### Added
