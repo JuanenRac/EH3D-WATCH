@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-98-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-99-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.5-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturidade: andaime">
 </p>
 
 ---
 
-**Verificação honesta - o que funciona hoje de facto:** uma biblioteca Rust, uma linha de comandos (`eh3d-watch`) e uma aplicação para Wear OS que usa a mesma lógica. A lógica em Rust tem 98 testes que correm num computador; a CI compila a aplicação e abre-a num emulador de relógio. Por omissão, a linha de comandos trabalha com um simulador; ambas podem falar com o EH3D-SERVER por HTTPS, o que só foi experimentado com um servidor criado pelos testes. Nada foi experimentado num relógio real, com um EH3D-SERVER real nem numa máquina.
+**Verificação honesta - o que funciona hoje de facto:** uma biblioteca Rust, uma linha de comandos (`eh3d-watch`) e uma aplicação para Wear OS que usa a mesma lógica. A lógica em Rust tem 99 testes que correm num computador; a CI compila a aplicação e abre-a num emulador de relógio. Por omissão, a linha de comandos trabalha com um simulador; ambas podem falar com o EH3D-SERVER por HTTPS, o que só foi experimentado com um servidor criado pelos testes. Nada foi experimentado num relógio real, com um EH3D-SERVER real nem numa máquina.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versão | `0.0.5` |
 | Maturidade | Andaime |
-| Testes | 98 |
+| Testes | 99 |
 | Tecnologias | Rust, Kotlin (aplicação Wear OS) |
 | Em hardware real | Não: só contra um simulador |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Área | Estado | O que significa aqui |
 |---|---|---|
 | Software | 🟡 | Biblioteca, linha de comandos e aplicação Wear OS, com simulador e ligação HTTPS ao servidor. |
-| Testes | 🟡 | Passam 98 testes Rust (`cargo test`) com o simulador e um servidor de teste com certificado próprio; a aplicação tem os seus testes e a CI abre-a num emulador. |
+| Testes | 🟡 | Passam 99 testes Rust (`cargo test`) com o simulador e um servidor de teste com certificado próprio; a aplicação tem os seus testes e a CI abre-a num emulador. |
 | Utilização real | 🔴 | Nunca correu num relógio real, com um EH3D-SERVER real nem numa máquina. |
 | Documentação | 🟡 | README em oito idiomas, âmbito, requisitos, estado, política de segurança e registo de alterações. |
 
@@ -108,7 +108,7 @@ Um trabalho que espera pelo operador é mostrado com aquilo que espera, apenas c
 
 ## 🧪 Testes
 
-`cargo test --workspace` corre 98 testes num computador, com o simulador e um servidor de teste. A CI verifica o formato, o clippy com avisos como erros e os testes em Linux e Windows, os testes e o lint da aplicação Wear OS, um arranque da aplicação num emulador de relógio e as verificações do repositório e das imagens.
+`cargo test --workspace` corre 99 testes num computador, com o simulador e um servidor de teste. A CI verifica o formato, o clippy com avisos como erros e os testes em Linux e Windows, os testes e o lint da aplicação Wear OS, um arranque da aplicação num emulador de relógio e as verificações do repositório e das imagens.
 
 ```bash
 cargo test

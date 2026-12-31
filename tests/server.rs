@@ -406,6 +406,8 @@ fn a_server_that_moved_is_found_and_has_to_prove_the_pinned_certificate() {
     // a server with another certificate is not taken
     let before = server.seen().len();
     let other = start();
+    // with a session of its own, so the link is tried and the server found is not the one of the pin
+    std::fs::write(&session, format!("pin:{}\n{TOKEN}\n", other.pin)).unwrap();
     let strange = at("gone.invalid", &other.pin, "server_mdns = on\n");
     assert!(matches!(
         link(&strange).refresh().unwrap_err(),
