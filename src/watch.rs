@@ -472,7 +472,7 @@ mod tests {
         let mut w = watch(Scenario::Busy, false, true);
         let fleet = w.refresh().unwrap();
         let lines = w.screen(&fleet);
-        assert_eq!(lines.len(), 3);
+        assert_eq!(lines.len(), 5);
         assert!(lines[0].starts_with("SIMULATOR"));
         assert_eq!(lines[1], "Bench router: busy 42%");
         assert!(lines[2].contains("idle"));
@@ -526,7 +526,7 @@ mod tests {
         let fleet = w.refresh().unwrap();
         let lines = w.screen(&fleet);
         assert_eq!(lines.len(), 3);
-        assert!(lines[2].starts_with("+1 "));
+        assert!(lines[2].starts_with("+3 "));
     }
 
     #[test]
@@ -665,7 +665,7 @@ mod tests {
     }
 
     #[test]
-    fn a_job_that_waits_for_the_operator_is_told_and_gets_no_order() {
+    fn a_job_that_waits_for_the_operator_is_told_and_gets_the_pause() {
         let config = Config {
             soft_hold_enabled: true,
             software_stop_enabled: true,
@@ -673,20 +673,97 @@ mod tests {
             line_chars: 80,
             ..Config::default()
         };
-        let mut w = Watch::new(Simulator::new(Scenario::Waiting), config, Lang::En);
+        let mut w = Watch::new(Simulator::new(Scenario::Waiting), config.clone(), Lang::En);
         let fleet = w.refresh().unwrap();
         let lines = w.screen(&fleet);
         assert_eq!(lines[1], "Bench router: waits for you: change the tool 2");
         assert!(lines.last().unwrap().contains("go to the machine"));
-        assert_eq!(w.hold(&fleet, MACHINE_ID, true), Ok(Hold::WaitsOperator));
-        assert!(w.transport().requests.iter().all(|(m, _)| m == "GET"));
+        let told = w.hold(&fleet, MACHINE_ID, true).unwrap();
+        assert_eq!(posts(w.transport()), ["/api/v1/jobs/job-1/pause"]);
+        let text = w.hold_text(&told);
+        assert!(text.contains("go to the machine"), "{text}");
+        assert!(text.contains("not an emergency stop"), "{text}");
+        let mut w = Watch::new(Simulator::new(Scenario::Waiting), config, Lang::En);
         let report = w.stop_all(true).unwrap();
+        assert!(posts(w.transport()).contains(&"/api/v1/jobs/job-1/pause"));
         assert_eq!(report.machines[0].outcome, Outcome::WaitsOperator);
         assert!(report.needs_attention());
-        assert!(!posts(w.transport()).contains(&"/api/v1/jobs/job-1/pause"));
         let screen = w.stop_screen(&report);
         assert_eq!(screen[2], "waits for you: Bench router");
-        assert!(screen.iter().any(|l| l.contains("was sent nothing")));
+        assert!(screen.iter().any(|l| l.contains("go to the machine")));
+        assert!(screen.iter().all(|l| !l.contains("was sent nothing")));
+    }
+
+    #[test]
+    fn a_waiting_job_whose_pause_is_refused_is_told_as_refused() {
+        let config = Config {
+            software_stop_enabled: true,
+            line_chars: 80,
+            ..Config::default()
+        };
+        let server = Fixed(vec![
+            (
+                FLEET_PATH,
+                200,
+                r#"{"machines":[{"id":"d","name":"Drill","state":"waiting","job":{"id":"j","pause":{"kind":"resume"}}}]}"#,
+            ),
+            (WORK_MACHINES_PATH, 200, r#"{"machines":[]}"#),
+            ("/api/v1/jobs/j/pause", 409, r#"{"error":"not_in_state"}"#),
+            (PRINTERS_PATH, 200, r#"{"printers":[]}"#),
+            (NODES_PATH, 200, r#"{"nodes":[]}"#),
+        ]);
+        let mut w = Watch::new(server, config, Lang::En);
+        let report = w.stop_all(true).unwrap();
+        assert_eq!(outcomes(&report), [("Drill", Outcome::Refused)]);
+    }
+
+    #[test]
+    fn the_screen_shows_the_machines_of_the_work_queue_and_the_watched_ones() {
+        let config = Config {
+            line_chars: 80,
+            ..Config::default()
+        };
+        let server = Fixed(vec![
+            (FLEET_PATH, 200, r#"{"machines":[]}"#),
+            (
+                WORK_MACHINES_PATH,
+                200,
+                r#"{"machines":[{"id":"c","name":"CNC","plugin":"cnc","state":"busy","job":"j","capabilities":{"pause":"all"}},{"id":"l","name":"Laser","plugin":"laser","job":null,"capabilities":{"pause":"all"}}]}"#,
+            ),
+            (
+                PRINTERS_PATH,
+                200,
+                r#"{"printers":[{"id":"p","name":"Printer","enabled":true}]}"#,
+            ),
+            (NODES_PATH, 501, r#"{"error":"pnp_nodes_off"}"#),
+        ]);
+        let mut w = Watch::new(server, config, Lang::En);
+        let fleet = w.refresh().unwrap();
+        let lines = w.screen(&fleet);
+        assert!(lines.iter().any(|l| l == "CNC: busy"), "{lines:?}");
+        assert!(lines.iter().any(|l| l == "Laser: idle"), "{lines:?}");
+        assert!(
+            lines.iter().any(|l| l == "Printer: unknown state"),
+            "{lines:?}"
+        );
+        assert!(lines.iter().all(|l| l != "No machines"), "{lines:?}");
+    }
+
+    #[test]
+    fn a_list_that_cannot_be_read_is_told_on_the_screen() {
+        let config = Config {
+            line_chars: 80,
+            ..Config::default()
+        };
+        let server = Fixed(vec![(FLEET_PATH, 200, r#"{"machines":[]}"#)]);
+        let mut w = Watch::new(server, config, Lang::En);
+        let fleet = w.refresh().unwrap();
+        let lines = w.screen(&fleet);
+        assert!(
+            lines.iter().any(|l| l.contains("could not be read")),
+            "{lines:?}"
+        );
+        assert!(lines.iter().all(|l| l != "No machines"), "{lines:?}");
     }
 
     fn stopping(scenario: Scenario) -> Watch<Simulator> {

@@ -5,8 +5,12 @@
 // =============================================================================
 package es.electrohobby3d.eh3d.watch
 
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -71,17 +75,35 @@ class ControllerTest {
     }
 
     @Test
-    fun a_job_that_waits_is_told_and_no_order_can_be_asked_for_it() {
+    fun a_job_that_waits_is_told_and_its_pause_can_be_asked() {
         val c = controller(ready.copy(softHold = true))
         val waits = machine.copy(waits = "go")
-        c.askHold(waits)
-        assertEquals(Screen.Machines, c.screen)
         c.tap(waits)
         assertEquals(Screen.Waiting(waits), c.screen)
-        c.confirm()
         assertTrue(asked.isEmpty())
-        c.back()
-        assertEquals(Screen.Machines, c.screen)
+        c.askHold(waits)
+        assertEquals(Screen.Confirm(waits), c.screen)
+        c.confirm()
+        assertEquals("hold", asked.last().getString("op"))
+        assertEquals("m1", asked.last().getString("machine"))
+    }
+
+    @Test
+    fun the_answer_of_an_order_is_kept_when_the_scope_is_cancelled_on_the_way() {
+        val scope = CoroutineScope(Dispatchers.Unconfined + Job())
+        val memory = Memory(ready.copy(softHold = true))
+        // another dispatcher than the one of the scope, as on the watch
+        val other = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
+        }
+        val c = Controller(memory, scope, other, { "en" }) {
+            scope.cancel()
+            """{"ok":true,"token":"renewed","lines":["done"]}"""
+        }
+        c.askHold(machine)
+        c.confirm()
+        assertEquals("renewed", memory.kept.token)
+        assertEquals(Screen.Result(listOf("done")), c.screen)
     }
 
     @Test
