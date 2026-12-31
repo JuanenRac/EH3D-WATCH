@@ -29,7 +29,7 @@ concurrency:
 
 env:
   # the tag or full commit of the sibling repository the logic is built against
-  COMMON_REF: 8a50a461b270835ed493304d1309f5cabd4a953e
+  COMMON_REF: 08bd78506e56172ac1863d625fb5eb81590a87dd
 
 jobs:
   apk:

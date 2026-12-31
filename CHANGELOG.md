@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **The saved session belongs to one server (changes behaviour):** the session file of `eh3d-watch` is kept under the fingerprint of the certificate, so settings with the fingerprint of another server do not send it there. A server that moved and proves the same certificate keeps the session. **The session saved by an earlier version is not read: log in once more** (`eh3d-watch login`). The application on the watch keeps its session as before.
+- **Shared server client:** one try has one time limit and an answer cut short is an error.
+
 ## [0.0.5] - Watch: waiting-operator view and server discovery
 
 ### Added
