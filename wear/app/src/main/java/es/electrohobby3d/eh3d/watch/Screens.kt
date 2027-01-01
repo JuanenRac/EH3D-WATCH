@@ -53,7 +53,7 @@ fun WatchApp(controller: Controller) {
     MaterialTheme {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             val screen = controller.screen
-            BackHandler(enabled = screen != Screen.Login && screen != Screen.Machines && (screen != Screen.SetUp || controller.setup.complete)) { controller.back() }
+            BackHandler(enabled = controller.searching || screen != Screen.Login && screen != Screen.Machines && (screen != Screen.SetUp || controller.setup.complete)) { controller.back() }
             when (screen) {
                 Screen.SetUp -> SetUpScreen(controller)
                 Screen.Login -> LoginScreen(controller)
@@ -139,18 +139,25 @@ private fun SetUpScreen(controller: Controller) {
     val none = stringResource(R.string.found_none)
     val found = controller.found
     val noNetwork = localNetworkWarning()
+    val working = stringResource(R.string.working)
+    val notSaved = stringResource(R.string.not_saved)
     Page {
         line(title)
         line(hint, Color.LightGray)
         line(pairHint, Color.LightGray)
         field(R.string.fingerprint, pin, { pin = it })
         action(R.string.find_server, !busy && pin.isNotBlank()) { controller.find(pin) }
+        if (busy) line(working)
+        if (controller.unsaved) line(notSaved, Color(0xFFFF8A65))
         if (found != null && found.isEmpty()) line(none)
         found?.forEach { server ->
             item {
                 Chip(
                     label = { Text(server, maxLines = 3) },
-                    onClick = { address = server },
+                    onClick = {
+                        address = server
+                        if (controller.foundPin.isNotEmpty()) pin = controller.foundPin
+                    },
                     enabled = !busy,
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth(),
@@ -173,7 +180,9 @@ private fun LoginScreen(controller: Controller) {
     val busy = controller.busy
     val working = stringResource(R.string.working)
     val noNetwork = localNetworkWarning()
+    val notSaved = stringResource(R.string.not_saved)
     Page {
+        if (controller.unsaved) line(notSaved, Color(0xFFFF8A65))
         field(R.string.name, name, { name = it })
         field(R.string.password, password, { password = it }, secret = true)
         failure(failed, noNetwork)
@@ -210,8 +219,10 @@ private fun MachinesScreen(controller: Controller) {
     val age = second.let { controller.ageSeconds() }
     val old = second.let { controller.isOld() }
     val ageText = if (age == null) null else stringResource(if (old) R.string.read_old else R.string.read_age, age.toInt())
+    val notSaved = stringResource(R.string.not_saved)
     Page {
         if (busy) line(working)
+        if (controller.unsaved) line(notSaved, Color(0xFFFF8A65))
         if (ageText != null && rows.isNotEmpty()) line(ageText, if (old) Color(0xFFFF8A65) else Color.LightGray)
         if (waiting > 0) line(waitingText, Color(0xFFFFB000))
         failure(failed, noNetwork)

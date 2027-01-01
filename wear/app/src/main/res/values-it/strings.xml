@@ -27,6 +27,7 @@ GPL-3.0-or-later - see LICENSE
     <string name="confirm_hold">Mettere in pausa il lavoro di %1$s? Non è un arresto di emergenza: la macchina può continuare a muoversi.</string>
     <string name="confirm_all">Mettere in pausa i lavori di TUTTE le macchine? Non è un arresto di emergenza e non sostituisce mai il pulsante di arresto.</string>
     <string name="working">In corso…</string>
+    <string name="not_saved">L\'orologio non è riuscito a salvarlo. Verrà chiesto di nuovo.</string>
     <string name="no_machines">Nessuna macchina</string>
     <string name="more_hidden">Non mostrate: %1$d</string>
     <string name="error_pin">Il certificato del server non corrisponde all\'impronta. Non è stato inviato nulla.</string>

@@ -28,6 +28,7 @@ GPL-3.0-or-later - see LICENSE
     <string name="confirm_hold">Pause the job of %1$s? This is not an emergency stop: the machine may keep moving.</string>
     <string name="confirm_all">Pause the jobs of EVERY machine? This is not an emergency stop and never replaces the stop button.</string>
     <string name="working">Working…</string>
+    <string name="not_saved">The watch could not keep this. It will be asked again.</string>
     <string name="no_machines">No machines</string>
     <string name="more_hidden">Not shown: %1$d</string>
     <string name="error_pin">The certificate of the server does not match the fingerprint. Nothing was sent.</string>

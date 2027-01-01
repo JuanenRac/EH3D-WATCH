@@ -56,18 +56,18 @@ data class Setup(
 /** The requests the application makes; there is none that starts, resumes or moves anything. */
 enum class Op(val word: String) { Check("check"), Find("find"), Login("login"), Status("status"), Hold("hold"), StopAll("stop_all"), Logout("logout") }
 
-data class Extra(val name: String = "", val password: String = "", val machine: String = "", val confirmed: Boolean = false, val renew: Boolean = false)
+data class Extra(val name: String = "", val password: String = "", val machine: String = "", val confirmed: Boolean = false, val renew: Boolean = false, val job: String = "")
 
 fun buildRequest(op: Op, setup: Setup, lang: String, extra: Extra = Extra()): String = JSONObject()
     .put("op", op.word).put("lang", lang)
     .put("address", setup.address.trim()).put("pin", setup.pin.trim()).put("station_key", setup.stationKey.trim()).put("token", setup.token)
     .put("soft_hold", setup.softHold).put("pause_all", setup.pauseAll)
     .put("name", extra.name).put("password", extra.password).put("machine", extra.machine)
-    .put("confirmed", extra.confirmed).put("renew", extra.renew)
+    .put("confirmed", extra.confirmed).put("renew", extra.renew).put("job", extra.job)
     .toString()
 
 /** [waits] is the sentence of a job that waits for the operator at the machine, or null; there is no order for such a job. */
-data class MachineRow(val id: String, val name: String, val state: String, val canHold: Boolean, val waits: String? = null)
+data class MachineRow(val id: String, val name: String, val state: String, val canHold: Boolean, val waits: String? = null, val job: String = "")
 
 /** The kind of a failure, as the logic names it. */
 enum class Failure { Pin, Link, Session, Credentials, Station, Setup, Other }
@@ -85,6 +85,8 @@ data class Reply(
     val servers: List<String> = emptyList(),
     /** What was left out of the list of machines, or empty. */
     val note: String = "",
+    /** The pin to keep with an address chosen from a search, or empty. */
+    val pin: String = "",
 )
 
 fun parseReply(text: String): Reply = try {
@@ -100,11 +102,12 @@ fun parseReply(text: String): Reply = try {
         failure = if (ok) null else Failure.entries.firstOrNull { it.name.equals(error?.optString("kind"), ignoreCase = true) } ?: Failure.Other,
         message = error?.optString("message").orEmpty(),
         machines = (0 until (machines?.length() ?: 0)).map { machines!!.getJSONObject(it) }
-            .map { MachineRow(it.getString("id"), it.getString("name"), it.getString("state"), it.optBoolean("can_hold", false), if (it.isNull("waits")) null else it.getString("waits")) },
+            .map { MachineRow(it.getString("id"), it.getString("name"), it.getString("state"), it.optBoolean("can_hold", false), if (it.isNull("waits")) null else it.getString("waits"), it.optString("job")) },
         left = j.optInt("left", 0),
         lines = (0 until (lines?.length() ?: 0)).map { lines!!.getString(it) },
         servers = (0 until (servers?.length() ?: 0)).map { servers!!.getString(it) },
         note = j.optString("note"),
+        pin = j.optString("pin"),
     )
 } catch (_: JSONException) {
     Reply(ok = false, token = null, failure = Failure.Other)

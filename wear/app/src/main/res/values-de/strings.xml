@@ -27,6 +27,7 @@ GPL-3.0-or-later - see LICENSE
     <string name="confirm_hold">Auftrag von %1$s pausieren? Das ist kein Nothalt: Die Maschine kann sich weiterbewegen.</string>
     <string name="confirm_all">Die Aufträge ALLER Maschinen pausieren? Das ist kein Nothalt und ersetzt nie die Stopptaste.</string>
     <string name="working">Bitte warten…</string>
+    <string name="not_saved">Die Uhr konnte das nicht speichern. Es wird erneut abgefragt.</string>
     <string name="no_machines">Keine Maschinen</string>
     <string name="more_hidden">Nicht gezeigt: %1$d</string>
     <string name="error_pin">Das Zertifikat des Servers passt nicht zum Fingerabdruck. Es wurde nichts gesendet.</string>

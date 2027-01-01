@@ -27,6 +27,7 @@ GPL-3.0-or-later - see LICENSE
     <string name="confirm_hold">Mettre en pause le travail de %1$s ? Ce n\'est pas un arrêt d\'urgence : la machine peut continuer à bouger.</string>
     <string name="confirm_all">Mettre en pause les travaux de TOUTES les machines ? Ce n\'est pas un arrêt d\'urgence et ne remplace jamais le bouton d\'arrêt.</string>
     <string name="working">En cours…</string>
+    <string name="not_saved">La montre n\'a pas pu l\'enregistrer. Il faudra le saisir à nouveau.</string>
     <string name="no_machines">Aucune machine</string>
     <string name="more_hidden">Non affichées : %1$d</string>
     <string name="error_pin">Le certificat du serveur ne correspond pas à l\'empreinte. Rien n\'a été envoyé.</string>

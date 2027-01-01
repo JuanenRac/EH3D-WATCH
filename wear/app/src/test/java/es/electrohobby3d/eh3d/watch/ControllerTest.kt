@@ -240,6 +240,54 @@ class ControllerTest {
     }
 
     @Test
+    fun a_set_up_that_could_not_be_kept_is_told() {
+        val full = object : Keeper {
+            override fun load() = ready
+            override fun save(setup: Setup) = false
+        }
+        val c = Controller(full, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, { "en" }) { """{"ok":true,"token":"new","machines":[]}""" }
+        assertFalse(c.unsaved)
+        c.refresh()
+        assertTrue(c.unsaved)
+    }
+
+    @Test
+    fun the_job_seen_goes_with_the_order_and_a_second_press_sends_nothing() {
+        val c = controller(ready.copy(softHold = true))
+        c.askHold(machine.copy(job = "j1"))
+        c.confirm()
+        c.confirm()
+        val orders = asked.filter { it.getString("op") == "hold" }
+        assertEquals(1, orders.size)
+        assertEquals("j1", orders[0].getString("job"))
+    }
+
+    @Test
+    fun a_refused_order_and_an_answer_that_cannot_be_read_are_not_shown_as_done() {
+        for (answer in listOf("""{"ok":false,"token":"t","error":{"kind":"other","message":"no"}}""", "not json")) {
+            val c = controller(ready.copy(pauseAll = true)) { answer }
+            c.askPauseAll()
+            c.confirm()
+            assertEquals(Screen.Result(emptyList()), c.screen)
+            assertEquals(false, c.failure?.ok)
+            assertFalse(c.setup.pendingOrder)
+        }
+    }
+
+    @Test
+    fun a_search_given_up_with_the_back_gesture_leaves_nothing_behind() {
+        lateinit var c: Controller
+        c = controller(Setup()) {
+            assertTrue(c.back())
+            """{"ok":true,"token":"","servers":["https://10.0.0.2"]}"""
+        }
+        c.find("ab")
+        assertNull(c.found)
+        assertFalse(c.busy)
+        assertFalse(c.searching)
+    }
+
+    @Test
     fun a_new_set_up_drops_the_session_and_a_refused_one_is_not_kept() {
         val c = controller(ready) { """{"ok":false,"token":"","error":{"kind":"setup","message":"m"}}""" }
         c.changeSetup()

@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **A pause of one machine is sent only for the job that was on the screen (changes behaviour, simulator and test server only, not tried on a watch):** when the machine has another job by the time it is confirmed, nothing is paused and the watch says to look again.
+
+### Fixed
+
+- **Wear OS: a set-up or session that cannot be kept is said on the screen, and what was kept before stays (fix, not tried on a watch):** it was deleted without a word.
+- **The sentences that existed only in English are in the eight languages (fix):** a request that is not understood, and what `login` and `logout` answer. Technical details of errors stay in English.
+- **A name with several addresses is tried address by address when the public key pin is read (fix, tried on this computer's sockets only):** only the first one was tried.
+- **Wear OS: "Find the server" offers a server found by another address than the name in the pairing text (fix, simulator and test server only):** the key it proves says which server it is; choosing it keeps the key without the name.
+- **Wear OS: the set-up screen says it is working during a search, and the back gesture gives the search up (fix, not tried on a watch).**
+
+### Documentation
+
+- `AGENTS.md`, the manifest and the banner describe the Wear OS application and the link to the server; duplicated headings and blocks are removed, and the Gradle wrapper checks the sum of the distribution it downloads.
+
 ## [0.0.6] - Honest orders, renewed sessions and every machine on the screen (not tried on a watch)
 
 ### Changed

@@ -12,7 +12,9 @@ use jni::sys::jstring;
 use jni::JNIEnv;
 
 /// The answer when the request cannot even be read or the logic failed in a way nobody foresaw: the session is left as it is.
-const BROKEN: &str = r#"{"ok":false,"error":{"kind":"other","code":"EH3D-WATCH-020","message":"the request failed"}}"#;
+/// It has no sentence: the application says it in the language of the watch.
+const BROKEN: &str =
+    r#"{"ok":false,"error":{"kind":"other","code":"EH3D-WATCH-020","message":""}}"#;
 
 /// `es.electrohobby3d.eh3d.watch.Bridge.call(String): String`. A null is returned only when the machine of Java cannot make a string.
 // the name the Java side looks for has to be kept as it is, which the compiler counts as unsafe code

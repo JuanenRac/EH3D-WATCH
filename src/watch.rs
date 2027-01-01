@@ -40,6 +40,8 @@ pub enum Hold {
     AlreadyHeld,
     /// The job waits for the operator at the machine: the server was asked to hold it and said yes, and somebody still has to go to the machine.
     WaitsOperator,
+    /// The machine has another job than the one the person was looking at; nothing was sent.
+    JobChanged,
 }
 
 /// The watch: a way to talk to the server, the settings and the language.
@@ -260,6 +262,17 @@ impl<T: Transport> Watch<T> {
         machine_id: &str,
         confirmed: bool,
     ) -> Result<Hold, WatchError> {
+        self.hold_seen(fleet, machine_id, "", confirmed)
+    }
+
+    /// The same as [`Watch::hold`] for a person who saw the job `seen_job`: when the machine has another one by now, nothing is sent. Empty when no job was seen.
+    pub fn hold_seen(
+        &mut self,
+        fleet: &Fleet,
+        machine_id: &str,
+        seen_job: &str,
+        confirmed: bool,
+    ) -> Result<Hold, WatchError> {
         if !self.config.soft_hold_enabled {
             return Err(WatchError::HoldDisabled);
         }
@@ -273,6 +286,9 @@ impl<T: Transport> Watch<T> {
             return Ok(Hold::NothingToHold);
         };
         // a job that waits for the operator moves on as soon as somebody answers at the machine, so it is sent the pause too
+        if !seen_job.is_empty() && job.id != seen_job {
+            return Ok(Hold::JobChanged);
+        }
         if job.held {
             return Ok(Hold::AlreadyHeld);
         }
@@ -516,6 +532,7 @@ impl<T: Transport> Watch<T> {
             Hold::NothingToHold => Msg::HoldNothing.text(self.lang),
             Hold::AlreadyHeld => Msg::HoldAlready.text(self.lang),
             Hold::WaitsOperator => Msg::HoldAskedWaiting.text(self.lang),
+            Hold::JobChanged => Msg::HoldChanged.text(self.lang),
         }
     }
 
