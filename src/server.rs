@@ -353,10 +353,8 @@ pub fn find_pinned(
     );
     let mut proven: Vec<String> = Vec::new();
     for address in candidates {
-        if !proven.contains(&address)
-            && pin::parse(pin_text, &address).is_ok()
-            && pin::proves(&address, &wanted, timeout).is_ok()
-        {
+        // the key or the fingerprint says which server it is, whatever name the text of pairing had
+        if !proven.contains(&address) && pin::proves(&address, &wanted, timeout).is_ok() {
             proven.push(address);
         }
     }

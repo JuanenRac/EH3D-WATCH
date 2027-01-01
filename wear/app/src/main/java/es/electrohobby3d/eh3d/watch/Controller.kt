@@ -79,6 +79,21 @@ class Controller(
     var found by mutableStateOf<List<String>?>(null)
         private set
 
+    /** The pin to write when one of [found] is chosen, or empty. */
+    var foundPin by mutableStateOf("")
+        private set
+
+    /** Whether a search is on its way; the back gesture gives it up. */
+    var searching by mutableStateOf(false)
+        private set
+
+    /** Counts the searches, so that the answer of one that was given up is dropped. */
+    private var searches = 0
+
+    /** The watch could not seal the set-up: it is used while the application is open and asked for again afterwards. */
+    var unsaved by mutableStateOf(false)
+        private set
+
     /** What the last read of the machines left out, or empty. */
     var note by mutableStateOf("")
         private set
@@ -107,7 +122,7 @@ class Controller(
 
     private fun keep(next: Setup) {
         setup = next
-        keeper.save(next)
+        unsaved = !keeper.save(next)
     }
 
     private fun run(op: Op, extra: Extra = Extra(), then: (Reply) -> Unit) {
@@ -209,11 +224,21 @@ class Controller(
         busy = true
         failure = null
         found = null
+        foundPin = ""
+        searching = true
+        val mine = ++searches
         scope.launch {
             val request = buildRequest(Op.Find, Setup(pin = pin.trim()), lang())
             val reply = withContext(io) { parseReply(runCatching { call(request) }.getOrDefault("")) }
+            if (mine != searches) return@launch
+            searching = false
             busy = false
-            if (reply.ok) found = reply.servers else failure = reply
+            if (reply.ok) {
+                foundPin = reply.pin
+                found = reply.servers
+            } else {
+                failure = reply
+            }
         }
     }
 
@@ -283,7 +308,8 @@ class Controller(
         val question = screen as? Screen.Confirm ?: return
         val machine = question.machine
         val op = if (machine == null) Op.StopAll else Op.Hold
-        run(op, Extra(machine = machine?.id.orEmpty(), confirmed = true)) {
+        // the job that was on the screen goes with the order: another one is not paused in its place
+        run(op, Extra(machine = machine?.id.orEmpty(), confirmed = true, job = machine?.job.orEmpty())) {
             // a failed order has no lines: the screen shows its failure
             screen = if (!it.ok && it.failure == Failure.Session) Screen.Login else Screen.Result(it.lines)
         }
@@ -310,6 +336,12 @@ class Controller(
 
     /** The back gesture; false when there is nowhere to go back to. */
     fun back(): Boolean {
+        if (searching) {
+            searches++
+            searching = false
+            busy = false
+            return true
+        }
         if (busy) return true
         if (screen == Screen.Unanswered) {
             seenUnanswered()

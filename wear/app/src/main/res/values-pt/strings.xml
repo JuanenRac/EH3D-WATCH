@@ -27,6 +27,7 @@ GPL-3.0-or-later - see LICENSE
     <string name="confirm_hold">Pausar o trabalho de %1$s? Não é uma paragem de emergência: a máquina pode continuar a mover-se.</string>
     <string name="confirm_all">Pausar os trabalhos de TODAS as máquinas? Não é uma paragem de emergência e nunca substitui o botão de paragem.</string>
     <string name="working">A processar…</string>
+    <string name="not_saved">O relógio não conseguiu guardar. Terá de escrever de novo.</string>
     <string name="no_machines">Sem máquinas</string>
     <string name="more_hidden">Não mostradas: %1$d</string>
     <string name="error_pin">O certificado do servidor não corresponde à impressão digital. Nada foi enviado.</string>

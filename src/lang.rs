@@ -159,11 +159,21 @@ pub enum Msg {
     StopWaits,
     /// The pause of a job that waits for the operator was asked.
     HoldAskedWaiting,
+    /// The machine has another job than the one that was seen.
+    HoldChanged,
+    /// A request that is not understood.
+    ErrorRequest,
+    /// The command line logged in.
+    LoggedIn,
+    /// The command line logged out.
+    LoggedOut,
+    /// The session was dropped and the server was not told.
+    LogoutUntold,
 }
 
 impl Msg {
     /// Every sentence.
-    pub const ALL: [Msg; 43] = [
+    pub const ALL: [Msg; 48] = [
         Msg::Simulator,
         Msg::RealServer,
         Msg::ErrorNoLogin,
@@ -207,6 +217,11 @@ impl Msg {
         Msg::WaitsGoThere,
         Msg::StopWaits,
         Msg::HoldAskedWaiting,
+        Msg::HoldChanged,
+        Msg::ErrorRequest,
+        Msg::LoggedIn,
+        Msg::LoggedOut,
+        Msg::LogoutUntold,
     ];
 
     /// The eight texts, in the order of [`Lang::ALL`].
@@ -641,6 +656,56 @@ impl Msg {
                 "一時停止を依頼しました。ジョブは作業者を待っています。機械のところへ行ってください。非常停止ではありません。",
                 "已请求暂停。任务正在等待操作员：请到机器旁。这不是紧急停止。",
                 "Pausa pedida. O trabalho espera pelo operador: vá até à máquina. Não é uma paragem de emergência.",
+            ],
+            Msg::HoldChanged => [
+                "The machine has another job now. Nothing was paused: look again.",
+                "La máquina tiene ahora otro trabajo. No se ha pausado nada: vuelve a mirar.",
+                "Die Maschine hat jetzt einen anderen Auftrag. Nichts wurde angehalten: Sehen Sie erneut nach.",
+                "La machine a maintenant un autre travail. Rien n'a été suspendu : regardez à nouveau.",
+                "La macchina ha ora un altro lavoro. Nulla è stato sospeso: guarda di nuovo.",
+                "機械のジョブが別のものに変わりました。何も一時停止していません。もう一度確認してください。",
+                "该机器现在是另一个任务。未暂停任何任务：请重新查看。",
+                "A máquina tem agora outro trabalho. Nada foi pausado: veja novamente.",
+            ],
+            Msg::ErrorRequest => [
+                "The request was not understood.",
+                "No se entiende la petición.",
+                "Die Anfrage wurde nicht verstanden.",
+                "La demande n'a pas été comprise.",
+                "La richiesta non è stata compresa.",
+                "リクエストを理解できませんでした。",
+                "无法理解该请求。",
+                "O pedido não foi compreendido.",
+            ],
+            Msg::LoggedIn => [
+                "logged in",
+                "sesión iniciada",
+                "angemeldet",
+                "connecté",
+                "accesso eseguito",
+                "ログインしました",
+                "已登录",
+                "sessão iniciada",
+            ],
+            Msg::LoggedOut => [
+                "logged out",
+                "sesión cerrada",
+                "abgemeldet",
+                "déconnecté",
+                "uscita eseguita",
+                "ログアウトしました",
+                "已退出登录",
+                "sessão terminada",
+            ],
+            Msg::LogoutUntold => [
+                "the watch forgot the session; the server could not be told",
+                "el reloj ha olvidado la sesión; no se ha podido avisar al servidor",
+                "die Uhr hat die Sitzung vergessen; der Server konnte nicht benachrichtigt werden",
+                "la montre a oublié la session ; le serveur n'a pas pu être prévenu",
+                "l'orologio ha dimenticato la sessione; non è stato possibile avvisare il server",
+                "時計はセッションを破棄しました。サーバーには通知できませんでした",
+                "手表已清除会话；无法通知服务器",
+                "o relógio esqueceu a sessão; não foi possível avisar o servidor",
             ],
         }
     }

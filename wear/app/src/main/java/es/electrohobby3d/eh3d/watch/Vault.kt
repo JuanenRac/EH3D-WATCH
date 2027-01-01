@@ -43,12 +43,12 @@ class Vault(context: Context) : Keeper {
         return Setup.fromJson(plain)
     }
 
-    /** False when the watch could not seal it: nothing is written in clear. */
+    /** False when the watch could not seal it: nothing is written in clear, and what was kept before stays. */
     override fun save(setup: Setup): Boolean = runCatching {
         val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.ENCRYPT_MODE, key()) }
         val sealed = cipher.iv + cipher.doFinal(setup.toJson().toByteArray(Charsets.UTF_8))
         preferences.edit().putString(NAME, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()
-    }.onFailure { preferences.edit().remove(NAME).apply() }.isSuccess
+    }.isSuccess
 
     private companion object {
         const val ALIAS = "eh3d-watch"

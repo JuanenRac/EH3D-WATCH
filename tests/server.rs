@@ -605,6 +605,48 @@ fn a_pinned_authority_takes_only_a_certificate_it_signed() {
 }
 
 #[test]
+fn a_server_found_by_number_is_offered_for_a_pairing_text_with_a_name() {
+    let made = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
+    let key = PrivateKeyDer::from(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+    let key_pin = eh3d_watch::pin::key_pin_of(made.cert.der()).unwrap();
+    let server = start_with(vec![made.cert.der().clone()], key);
+    let announced = format!("https://127.0.0.1:{}", server.port);
+    let found = Fixed(vec![announced.clone()]);
+    let text = format!("eh3d-pin:other.invalid:{key_pin}");
+    let timeout = std::time::Duration::from_secs(5);
+    let proven = eh3d_watch::server::find_pinned(&text, &found, timeout).unwrap();
+    assert_eq!(proven, [announced]);
+    // and what is kept with that address is accepted for it
+    app_login(&server, &eh3d_watch::pin::without_name(&text));
+}
+
+#[test]
+fn a_hold_for_a_job_that_is_no_longer_there_sends_nothing() {
+    let server = start();
+    let pin = server.pin.clone();
+    let token = app_login(&server, &pin);
+    let answer = request(
+        &server,
+        &pin,
+        "status",
+        json!({"token": token, "soft_hold": true}),
+    );
+    assert_eq!(answer["machines"][0]["job"], "j1", "{answer}");
+    let held = request(
+        &server,
+        &pin,
+        "hold",
+        json!({"token": token, "soft_hold": true, "confirmed": true, "machine": "drill", "job": "j0"}),
+    );
+    assert_eq!(held["ok"], true, "{held}");
+    assert!(
+        held["lines"][0].as_str().unwrap().contains("another job"),
+        "{held}"
+    );
+    assert!(!server.seen().iter().any(|l| l.ends_with("/pause")));
+}
+
+#[test]
 fn a_search_offers_only_the_servers_that_prove_the_pin() {
     let server = start();
     let other = start();

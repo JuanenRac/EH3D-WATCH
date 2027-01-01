@@ -27,6 +27,7 @@ GPL-3.0-or-later - see LICENSE
     <string name="confirm_hold">¿Pausar el trabajo de %1$s? No es una parada de emergencia: la máquina puede seguir moviéndose.</string>
     <string name="confirm_all">¿Pausar los trabajos de TODAS las máquinas? No es una parada de emergencia y no sustituye al pulsador físico.</string>
     <string name="working">Trabajando…</string>
+    <string name="not_saved">El reloj no ha podido guardarlo. Habrá que escribirlo de nuevo.</string>
     <string name="no_machines">Sin máquinas</string>
     <string name="more_hidden">Sin mostrar: %1$d</string>
     <string name="error_pin">El certificado del servidor no coincide con la huella. No se ha enviado nada.</string>

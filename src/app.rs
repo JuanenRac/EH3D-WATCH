@@ -10,7 +10,7 @@
 
 use crate::config::Config;
 use crate::error::WatchError;
-use crate::lang::Lang;
+use crate::lang::{Lang, Msg};
 use crate::pin::{self, Pin};
 use crate::server::{self, Server};
 use crate::watch::Watch;
@@ -40,6 +40,8 @@ struct Request {
     name: String,
     password: String,
     machine: String,
+    /// The job of that machine the person was looking at.
+    job: String,
     confirmed: bool,
     soft_hold: bool,
     pause_all: bool,
@@ -160,7 +162,8 @@ fn run(request: &Request, lang: Lang, kept: &Kept) -> Result<Value, WatchError> 
     if request.op == "find" {
         let timeout = Duration::from_secs(Config::default().server.server_timeout_s);
         let servers = server::find_pinned(&request.pin, &MdnsResolver::default(), timeout)?;
-        return Ok(json!({ "servers": servers }));
+        // the address that is chosen may not be the name the text of pairing had: the key alone is what is kept with it
+        return Ok(json!({ "servers": servers, "pin": pin::without_name(&request.pin) }));
     }
     if !matches!(
         request.op.as_str(),
@@ -197,6 +200,7 @@ fn run(request: &Request, lang: Lang, kept: &Kept) -> Result<Value, WatchError> 
                 .map(|m| {
                     json!({
                         "id": m.id,
+                        "job": m.job.as_ref().map_or("", |j| j.id.as_str()),
                         "name": m.name,
                         "state": watch.state_text(m),
                         "can_hold": config.soft_hold_enabled && m.job.as_ref().is_some_and(|j| !j.held),
@@ -224,7 +228,8 @@ fn run(request: &Request, lang: Lang, kept: &Kept) -> Result<Value, WatchError> 
         }
         "hold" => {
             let fleet = watch.refresh()?;
-            let held = watch.hold(&fleet, &request.machine, request.confirmed)?;
+            let held =
+                watch.hold_seen(&fleet, &request.machine, &request.job, request.confirmed)?;
             Ok(json!({ "lines": [watch.hold_text(&held)] }))
         }
         _ => {
@@ -260,8 +265,17 @@ pub fn handle(text: &str) -> String {
     let request: Request = match serde_json::from_str(text) {
         Ok(request) if text.len() <= MAX_REQUEST_BYTES => request,
         _ => {
-            return json!({"ok": false, "token": "", "error": {"kind": "other", "code": "EH3D-WATCH-020", "message": "bad request"}})
-                .to_string()
+            // the language is still taken from a request that is not understood, when it can be read
+            let lang = serde_json::from_str::<Value>(text)
+                .ok()
+                .and_then(|v| {
+                    v.get("lang")
+                        .and_then(Value::as_str)
+                        .and_then(Lang::from_code)
+                })
+                .unwrap_or(Lang::En);
+            return json!({"ok": false, "token": "", "error": {"kind": "other", "code": "EH3D-WATCH-020", "message": Msg::ErrorRequest.text(lang)}})
+                .to_string();
         }
     };
     let lang = Lang::from_code(&request.lang).unwrap_or(Lang::En);
@@ -330,6 +344,15 @@ mod tests {
         }
         assert_eq!(ask(setup("move"))["ok"], false);
         assert_eq!(ask(setup("start"))["ok"], false);
+    }
+
+    #[test]
+    fn a_request_that_is_not_understood_is_told_in_the_language_asked() {
+        let answer = ask(json!({"op": "status", "lang": "es", "surprise": 1}));
+        assert_eq!(
+            answer["error"]["message"], "No se entiende la petición.",
+            "{answer}"
+        );
     }
 
     #[test]

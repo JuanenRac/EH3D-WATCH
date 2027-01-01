@@ -20,9 +20,9 @@ use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{
     ClientConfig, ClientConnection, DigitallySignedStruct, Error as TlsError, SignatureScheme,
 };
-use std::net::{IpAddr, TcpStream, ToSocketAddrs};
+use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The start of the text of the QR code of pairing.
 pub const QR_PREFIX: &str = "eh3d-pin:";
@@ -109,6 +109,33 @@ pub fn read(text: &str) -> Result<(Option<String>, Pin), WatchError> {
         return Err(bad_pin("not a pin"));
     }
     Ok((Some(named.to_string()), Pin::Key(key.to_string())))
+}
+
+/// The text of pairing without the host it names, for an address found by another name: the key is what says which server it is. Any other text is given back
+/// as it is.
+pub fn without_name(text: &str) -> String {
+    match read(text) {
+        Ok((Some(_), Pin::Key(key))) => format!("{QR_PREFIX}{key}"),
+        _ => text.trim().to_string(),
+    }
+}
+
+/// Connects to the first of `targets` that answers; `timeout` is for all of them together, shared among the ones still to be tried.
+fn connect_any(targets: &[SocketAddr], timeout: Duration) -> std::io::Result<TcpStream> {
+    let until = Instant::now() + timeout;
+    let mut last = std::io::Error::new(std::io::ErrorKind::NotFound, "no address");
+    for (at, target) in targets.iter().enumerate() {
+        let left = u32::try_from(targets.len() - at).unwrap_or(u32::MAX);
+        let share = until.saturating_duration_since(Instant::now()) / left;
+        if share.is_zero() {
+            break;
+        }
+        match TcpStream::connect_timeout(target, share) {
+            Ok(socket) => return Ok(socket),
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
 }
 
 /// Reads what the person wrote for the server at `address`. A text of pairing that names another host is refused.
@@ -267,13 +294,12 @@ pub fn proves(address: &str, pin: &Pin, timeout: Duration) -> Result<String, Wat
         .dangerous()
         .with_custom_certificate_verifier(verifier)
         .with_no_client_auth();
-    let target = authority
+    // a name can have several addresses, and the first one may not answer
+    let targets: Vec<SocketAddr> = authority
         .to_socket_addrs()
         .map_err(|e| link(e.to_string()))?
-        .next()
-        .ok_or_else(|| link("no address".to_string()))?;
-    let mut socket =
-        TcpStream::connect_timeout(&target, timeout).map_err(|e| link(e.to_string()))?;
+        .collect();
+    let mut socket = connect_any(&targets, timeout).map_err(|e| link(e.to_string()))?;
     socket
         .set_read_timeout(Some(timeout))
         .and_then(|()| socket.set_write_timeout(Some(timeout)))
@@ -297,6 +323,19 @@ mod tests {
     use super::*;
 
     const KEY: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
+    #[test]
+    fn the_next_address_of_a_name_is_tried_when_the_first_does_not_answer() {
+        let closed = {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            listener.local_addr().unwrap()
+        };
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let open = listener.local_addr().unwrap();
+        let socket = connect_any(&[closed, open], Duration::from_secs(10)).unwrap();
+        assert_eq!(socket.peer_addr().unwrap(), open);
+        assert!(connect_any(&[], Duration::from_secs(1)).is_err());
+    }
 
     #[test]
     fn a_fingerprint_written_by_hand_is_read_with_or_without_colons() {

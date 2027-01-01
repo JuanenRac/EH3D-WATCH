@@ -9,7 +9,7 @@
 
 use crate::config::{Config, DEFAULT_TEXT};
 use crate::error::WatchError;
-use crate::lang::Lang;
+use crate::lang::{Lang, Msg};
 use crate::server::{self, Server};
 use crate::sim::{Scenario, Simulator};
 use crate::transport::Transport;
@@ -251,11 +251,12 @@ fn run_inner(
             let [name] = o.rest.as_slice() else {
                 return Err(WatchError::Usage("login needs one name".to_string()));
             };
+            let lang = lang_of(&o)?;
             let mut server = server_of(&o)?;
             let password = password_of(input)?;
             match server.login(name, &password) {
                 Ok(()) => {
-                    let _ = writeln!(out, "logged in");
+                    let _ = writeln!(out, "{}", Msg::LoggedIn.text(lang));
                     Ok(0)
                 }
                 Err(e) => Ok(fail(None, &e, err)),
@@ -266,16 +267,14 @@ fn run_inner(
             if !o.rest.is_empty() || o.yes {
                 return Err(WatchError::Usage("logout takes no argument".to_string()));
             }
+            let lang = lang_of(&o)?;
             match server_of(&o)?.logout() {
                 Ok(()) => {
-                    let _ = writeln!(out, "logged out");
+                    let _ = writeln!(out, "{}", Msg::LoggedOut.text(lang));
                     Ok(0)
                 }
                 Err(e) => {
-                    let _ = writeln!(
-                        err,
-                        "the watch forgot the session; the server could not be told"
-                    );
+                    let _ = writeln!(err, "{}", Msg::LogoutUntold.text(lang));
                     Ok(fail(None, &e, err))
                 }
             }

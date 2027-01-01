@@ -27,6 +27,7 @@ GPL-3.0-or-later - see LICENSE
     <string name="confirm_hold">暂停 %1$s 的任务？这不是紧急停止：机器可能继续运动。</string>
     <string name="confirm_all">暂停所有机器的任务？这不是紧急停止，绝不能代替停止按钮。</string>
     <string name="working">处理中…</string>
+    <string name="not_saved">手表无法保存。下次需要重新输入。</string>
     <string name="no_machines">没有机器</string>
     <string name="more_hidden">未显示: %1$d</string>
     <string name="error_pin">服务器证书与指纹不符。未发送任何内容。</string>
