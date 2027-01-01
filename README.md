@@ -18,8 +18,8 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
   <img src="https://img.shields.io/badge/Tests-109-2EA043.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.0.6-0f6cbd.svg" alt="Version">
-  <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturity: scaffolding">
+  <img src="https://img.shields.io/badge/Version-0.0.7-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Maturity-functional-4CAF50.svg" alt="Maturity: functional">
 </p>
 
 ---
@@ -34,8 +34,8 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Version | `0.0.6` |
-| Maturity | Scaffolding |
+| Version | `0.0.7` |
+| Maturity | Functional |
 | Tests | 109 |
 | Stack | Rust, Kotlin (Wear OS application) |
 | On real hardware | No: only against a simulator |

@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.0.7] - A pause that names the job seen, and clearer set-up and search
+
+**Orders:** a pause is sent only for the job that was on the screen (simulator and test server only, not tried on a watch).
+
+**Fixes:** a set-up that cannot be kept is said, a search can be given up, every address of a name is tried and more sentences are in the eight languages.
+
 ### Changed
 
 - **A pause of one machine is sent only for the job that was on the screen (changes behaviour, simulator and test server only, not tried on a watch):** when the machine has another job by the time it is confirmed, nothing is paused and the watch says to look again.

@@ -2,7 +2,7 @@
   "schema_version": "1.1",
   "ecosystem": "EH3D",
   "name": "EH3D-WATCH",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "native_version": {
     "file": "Cargo.toml",
     "pattern": "(?m)^version = \"(\\d+\\.\\d+\\.\\d+)\""
@@ -16,7 +16,7 @@
     "Markdown"
   ],
   "deployment_target": "mobile",
-  "maturity": "scaffolding",
+  "maturity": "functional",
   "evidence": "simulator",
   "hardware_bound": false,
   "family": "PHOENIX",
@@ -25,5 +25,5 @@
     "EH3D-COMMON"
   ],
   "build": "cargo build --release; cargo test --workspace; the Wear OS application in wear/ is built by the CI",
-  "notes": "Scaffolding: a Rust library and command line that show the state of the machines and ask for a soft hold of a job or a pause of the job of every machine, and a Wear OS application on the same logic. It can talk to the server over HTTPS as a registered station; this was tried against a server of the tests only. The application was only opened on an emulator, never on a real watch, against a real server or a machine."
+  "notes": "A Rust library and command line that show the state of the machines and ask for a soft hold of a job or a pause of the job of every machine, and a Wear OS application on the same logic. It can talk to the server over HTTPS as a registered station; this was tried against a server of the tests only. The application was only opened on an emulator, never on a real watch, against a real server or a machine."
 }
