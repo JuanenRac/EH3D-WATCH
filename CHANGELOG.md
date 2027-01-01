@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.0.6] - Honest orders, renewed sessions and every machine on the screen (not tried on a watch)
+
 ### Changed
 
 - **A job that waits for the operator is sent the pause (changes behaviour, simulator and test server only):** `hold`, the application and "pause all" asked for nothing, and the machine moved on as soon as somebody answered at it. The question itself is still answered only at the machine, and the watch says to go there.
