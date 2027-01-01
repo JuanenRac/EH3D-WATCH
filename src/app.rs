@@ -46,7 +46,8 @@ struct Request {
     renew: bool,
 }
 
-/// The session, kept in memory only for the length of one request.
+/// The session, kept in memory only for the length of one request. The application keeps it together with the set-up that gave it and drops it when the set-up
+/// changes, so the server the client names is not asked here.
 #[derive(Clone, Default)]
 struct Kept(Arc<Mutex<Option<String>>>);
 
@@ -61,12 +62,12 @@ impl Kept {
 }
 
 impl TokenStore for Kept {
-    fn load(&self) -> Option<Secret> {
+    fn load(&self, _server: &str) -> Option<Secret> {
         let text = self.text();
         (!text.is_empty()).then(|| Secret::new(text))
     }
 
-    fn save(&self, token: &Secret) -> Result<(), String> {
+    fn save(&self, _server: &str, token: &Secret) -> Result<(), String> {
         let mut kept = self
             .0
             .lock()
@@ -75,7 +76,7 @@ impl TokenStore for Kept {
         Ok(())
     }
 
-    fn clear(&self) {
+    fn clear(&self, _server: &str) {
         if let Ok(mut kept) = self.0.lock() {
             *kept = None;
         }
@@ -177,7 +178,7 @@ fn run(request: &Request, lang: Lang, kept: &Kept) -> Result<Value, WatchError> 
         "logout" => {
             let result = server.logout();
             // the watch forgets the session whatever the server says
-            kept.clear();
+            kept.clear("");
             result?;
             return Ok(json!({}));
         }
@@ -273,7 +274,7 @@ pub fn handle(text: &str) -> String {
     let kept = Kept::default();
     if !request.token.is_empty() {
         // a store in memory does not fail
-        let _ = kept.save(&Secret::new(request.token.as_str()));
+        let _ = kept.save("", &Secret::new(request.token.as_str()));
     }
     let result = run(&request, lang, &kept);
     let mut answer = match result {

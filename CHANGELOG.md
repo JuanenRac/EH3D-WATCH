@@ -20,6 +20,11 @@ All notable changes to this project are documented here.
 - **Wear OS: the answer of an order is kept when the screen is closed or made again (fix):** the session and the result could be lost. If the application ends before the answer, the next start says that an order got no answer.
 - A change of documents only now runs the tests that read the documents.
 
+### Security
+
+- **The saved session belongs to one server (changes behaviour):** the session file of `eh3d-watch` is kept under the fingerprint of the certificate, so settings with the fingerprint of another server do not send it there. A server that moved and proves the same certificate keeps the session. **The session saved by an earlier version is not read: log in once more** (`eh3d-watch login`). The application on the watch keeps its session as before.
+- **Shared server client:** one try has one time limit and an answer cut short is an error.
+
 ## [0.0.5] - Watch: waiting-operator view and server discovery
 
 ### Added

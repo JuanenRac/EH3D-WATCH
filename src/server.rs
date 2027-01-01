@@ -30,25 +30,31 @@ pub const APP: &str = "watch";
 const SEARCH_TIME: Duration = Duration::from_secs(3);
 const MAX_CANDIDATES: usize = 4;
 
-/// One store for the clients the link makes, so that a server found again keeps the same session.
+/// One store for the clients the link makes, so that a server found again keeps the same session. The session is kept under the pinned certificate, not under the
+/// address: the address changes when the server moves, and only a server that proves that certificate is sent anything. With another fingerprint in the settings
+/// it is another server and the session is not read.
 #[derive(Clone)]
-struct SharedStore(Arc<Mutex<Box<dyn TokenStore>>>);
+struct SharedStore {
+    kept: Arc<Mutex<Box<dyn TokenStore>>>,
+    /// What the session is kept under: the pinned fingerprints.
+    home: String,
+}
 
 impl TokenStore for SharedStore {
-    fn load(&self) -> Option<Secret> {
-        self.0.lock().ok().and_then(|s| s.load())
+    fn load(&self, _server: &str) -> Option<Secret> {
+        self.kept.lock().ok().and_then(|s| s.load(&self.home))
     }
 
-    fn save(&self, token: &Secret) -> Result<(), String> {
-        match self.0.lock() {
-            Ok(store) => store.save(token),
+    fn save(&self, _server: &str, token: &Secret) -> Result<(), String> {
+        match self.kept.lock() {
+            Ok(store) => store.save(&self.home, token),
             Err(_) => Err("the session cannot be kept".to_string()),
         }
     }
 
-    fn clear(&self) {
-        if let Ok(store) = self.0.lock() {
-            store.clear();
+    fn clear(&self, _server: &str) {
+        if let Ok(store) = self.kept.lock() {
+            store.clear(&self.home);
         }
     }
 }
@@ -170,7 +176,10 @@ impl Server {
         // the pinning has no setting of the watch that turns it off
         settings.server_tls_pinning = true;
         settings.server_max_answer_mib = (config.max_body_bytes as u64).div_ceil(1_048_576).max(1);
-        let store = SharedStore(Arc::new(Mutex::new(store)));
+        let store = SharedStore {
+            kept: Arc::new(Mutex::new(store)),
+            home: format!("pin:{}", settings.server_tls_pin.join(",")),
+        };
         let client = make_client(&settings, &store);
         let finder: Option<Box<dyn Discover>> = if settings.server_mdns {
             Some(Box::new(MdnsResolver::default()))

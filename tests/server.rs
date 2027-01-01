@@ -234,7 +234,7 @@ fn the_watch_talks_to_a_real_server() {
     }
     // only the token is kept, never the password or the key
     let kept = std::fs::read_to_string(&config.session_file).unwrap();
-    assert_eq!(kept, TOKEN);
+    assert_eq!(kept, format!("pin:{}\n{TOKEN}\n", server.pin));
     let mut w = watch(&config);
     let fleet = w.refresh().unwrap();
     let lines = w.screen(&fleet);
@@ -349,6 +349,31 @@ impl eh3d_serverclient::Discover for Fixed {
 }
 
 #[test]
+fn the_session_kept_for_one_server_is_not_sent_to_another() {
+    let first = start();
+    let second = start();
+    let session = folder("two-servers").join("session");
+    let at = |server: &TestServer| {
+        Config::parse(&text(
+            &format!("https://127.0.0.1:{}", server.port),
+            &server.pin,
+            &session,
+            "",
+        ))
+        .unwrap()
+    };
+    logged_in(&at(&first));
+    let why = watch(&at(&second)).refresh().unwrap_err();
+    assert_eq!(why, WatchError::NotLoggedIn);
+    assert!(
+        !second.seen().iter().any(|l| l.contains("/fleet")),
+        "{:?}",
+        second.seen()
+    );
+    assert!(watch(&at(&first)).refresh().is_ok());
+}
+
+#[test]
 fn a_server_that_moved_is_found_and_has_to_prove_the_pinned_certificate() {
     let server = start();
     let session = folder("moved").join("session");
@@ -381,6 +406,8 @@ fn a_server_that_moved_is_found_and_has_to_prove_the_pinned_certificate() {
     // a server with another certificate is not taken
     let before = server.seen().len();
     let other = start();
+    // with a session of its own, so the link is tried and the server found is not the one of the pin
+    std::fs::write(&session, format!("pin:{}\n{TOKEN}\n", other.pin)).unwrap();
     let strange = at("gone.invalid", &other.pin, "server_mdns = on\n");
     assert!(matches!(
         link(&strange).refresh().unwrap_err(),
