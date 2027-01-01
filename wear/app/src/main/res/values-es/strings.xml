@@ -40,4 +40,11 @@ GPL-3.0-or-later - see LICENSE
     <string name="waiting_count">Te esperan: %1$d</string>
     <string name="refresh_off">Actualizar al estar abierta: no</string>
     <string name="refresh_every">Actualizar al estar abierta: cada %1$d s</string>
+    <string name="pause_job">Pausar este trabajo</string>
+    <string name="read_age">Leído hace %1$d s</string>
+    <string name="read_old">ANTIGUO: leído hace %1$d s. Actualiza.</string>
+    <string name="stale_after">Marcar como antiguo tras %1$d s</string>
+    <string name="use_wifi_switch">Usar el Wi-Fi del reloj</string>
+    <string name="order_unanswered">Se envió una orden y no se vio su respuesta. Mira las máquinas y usa sus botones de parada.</string>
+    <string name="no_local_network">Sin el permiso de dispositivos cercanos no se puede llegar al servidor. Concédelo en los ajustes del reloj.</string>
 </resources>

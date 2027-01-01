@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-99-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-103-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.5-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Madurez: andamiaje">
 </p>
 
 ---
 
-**Comprobación honesta - lo que funciona hoy de verdad:** una biblioteca Rust, una línea de órdenes (`eh3d-watch`) y una aplicación para Wear OS que usa la misma lógica. La lógica en Rust tiene 99 pruebas que se ejecutan en un ordenador; la CI compila la aplicación y la abre en un emulador de reloj. De serie, la línea de órdenes trabaja contra un simulador; ambas pueden hablar con EH3D-SERVER por HTTPS, algo probado solo contra un servidor creado por las pruebas. No se ha probado nada en un reloj real, contra un EH3D-SERVER real ni en una máquina.
+**Comprobación honesta - lo que funciona hoy de verdad:** una biblioteca Rust, una línea de órdenes (`eh3d-watch`) y una aplicación para Wear OS que usa la misma lógica. La lógica en Rust tiene 103 pruebas que se ejecutan en un ordenador; la CI compila la aplicación y la abre en un emulador de reloj. De serie, la línea de órdenes trabaja contra un simulador; ambas pueden hablar con EH3D-SERVER por HTTPS, algo probado solo contra un servidor creado por las pruebas. No se ha probado nada en un reloj real, contra un EH3D-SERVER real ni en una máquina.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versión | `0.0.5` |
 | Madurez | Andamiaje |
-| Pruebas | 99 |
+| Pruebas | 103 |
 | Pila tecnológica | Rust, Kotlin (aplicación Wear OS) |
 | En hardware real | No: solo contra un simulador |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Área | Estado | Qué significa aquí |
 |---|---|---|
 | Software | 🟡 | Biblioteca, línea de órdenes y aplicación Wear OS, con simulador y enlace HTTPS con el servidor. |
-| Pruebas | 🟡 | Pasan 99 pruebas de Rust (`cargo test`) contra el simulador y un servidor de prueba con su propio certificado; la aplicación tiene sus pruebas y la CI la abre en un emulador. |
+| Pruebas | 🟡 | Pasan 103 pruebas de Rust (`cargo test`) contra el simulador y un servidor de prueba con su propio certificado; la aplicación tiene sus pruebas y la CI la abre en un emulador. |
 | Uso real | 🔴 | Nunca se ha usado en un reloj real, contra un EH3D-SERVER real ni en una máquina. |
 | Documentación | 🟡 | README en ocho idiomas, alcance, requisitos, estado, política de seguridad y registro de cambios. |
 
@@ -104,11 +104,11 @@ cargo run -- logout --config watch.cfg
 
 **En un reloj (Wear OS 3 o posterior).** El flujo de CI `EH3D Wear OS` deja dos archivos: un APK de depuración, que se puede instalar para probar (`adb install EH3D-WATCH-wear-debug.apk`), y un APK de release sin firmar, que se firma antes de publicarlo. En el reloj, escribe la dirección `https://` del servidor, la huella de su certificado (64 dígitos hexadecimales, o el texto `eh3d-pin:`) y la clave de una estación de la aplicación `watch`; después inicia sesión. Pausar un trabajo y «pausar todo» están desactivados hasta que los actives en Opciones, y cada orden pide confirmación en la pantalla. La configuración y la sesión se sellan con el almacén de claves del reloj y la contraseña no se guarda.
 
-Un trabajo que espera al operario se muestra con lo que espera, solo como aviso: desde el reloj no se responde ni se ordena nada. «Buscar el servidor» ofrece solo las direcciones de la red local que demuestran la huella o el texto `eh3d-pin:` ya escrito. En Opciones se puede volver a mirar las máquinas cada 15, 30 o 60 segundos mientras la aplicación está delante (desactivado de serie). Nada de esto se ha probado en un reloj real.
+Un trabajo que espera al operario se muestra con lo que espera. La pregunta solo se responde en la máquina; la pausa de ese trabajo sí se puede pedir (si la pausa está activada), y «pausar todo» también la pide. La lista muestra además las máquinas de la cola de trabajos, las impresoras y los nodos, avisa si una de esas listas no se pudo leer y dice hace cuánto se leyó. «Buscar el servidor» ofrece solo las direcciones de la red local que demuestran la huella o el texto `eh3d-pin:` ya escrito. En Opciones se puede volver a mirar las máquinas cada 15, 30 o 60 segundos mientras la aplicación está delante (desactivado de serie) y se puede pedir que el reloj use su propio Wi-Fi (desactivado de serie). Desde Android 17 la aplicación pide el permiso de red local. Una orden cuya respuesta no se vio se avisa al volver a abrir. Nada de esto se ha probado en un reloj real.
 
 ## 🧪 Pruebas
 
-`cargo test --workspace` ejecuta 99 pruebas en un ordenador, contra el simulador y un servidor de prueba. La CI ejecuta la comprobación de formato, clippy con los avisos como errores y las pruebas en Linux y Windows, las pruebas y el lint de la aplicación Wear OS, un arranque de la aplicación en un emulador de reloj y las comprobaciones del repositorio y de sus imágenes.
+`cargo test --workspace` ejecuta 103 pruebas en un ordenador, contra el simulador y un servidor de prueba. La CI ejecuta la comprobación de formato, clippy con los avisos como errores y las pruebas en Linux y Windows, las pruebas y el lint de la aplicación Wear OS, un arranque de la aplicación en un emulador de reloj y las comprobaciones del repositorio y de sus imágenes.
 
 ```bash
 cargo test

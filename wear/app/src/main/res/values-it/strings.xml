@@ -40,4 +40,11 @@ GPL-3.0-or-later - see LICENSE
     <string name="waiting_count">Ti aspettano: %1$d</string>
     <string name="refresh_off">Aggiorna se aperta: no</string>
     <string name="refresh_every">Aggiorna se aperta: ogni %1$d s</string>
+    <string name="pause_job">Metti in pausa questo lavoro</string>
+    <string name="read_age">Letto %1$d s fa</string>
+    <string name="read_old">VECCHIO: letto %1$d s fa. Aggiorna.</string>
+    <string name="stale_after">Segna come vecchio dopo %1$d s</string>
+    <string name="use_wifi_switch">Usa il Wi-Fi dell\'orologio</string>
+    <string name="order_unanswered">È stato inviato un comando e non si è vista la risposta. Controlla le macchine e usa i loro pulsanti di arresto.</string>
+    <string name="no_local_network">Senza il permesso per i dispositivi nelle vicinanze il server non è raggiungibile. Concedilo nelle impostazioni dell\'orologio.</string>
 </resources>

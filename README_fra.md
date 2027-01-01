@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-99-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-103-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.5-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-orange.svg" alt="Maturité : échafaudage">
 </p>
 
 ---
 
-**Contrôle d'honnêteté - ce qui fonctionne réellement aujourd'hui :** une bibliothèque Rust, une ligne de commande (`eh3d-watch`) et une application Wear OS qui utilise la même logique. La logique en Rust compte 99 tests exécutés sur un ordinateur ; la CI compile l'application et l'ouvre sur un émulateur de montre. Par défaut, la ligne de commande travaille avec un simulateur ; les deux peuvent parler à EH3D-SERVER en HTTPS, ce qui n'a été essayé qu'avec un serveur créé par les tests. Rien n'a été essayé sur une vraie montre, avec un vrai EH3D-SERVER ni sur une machine.
+**Contrôle d'honnêteté - ce qui fonctionne réellement aujourd'hui :** une bibliothèque Rust, une ligne de commande (`eh3d-watch`) et une application Wear OS qui utilise la même logique. La logique en Rust compte 103 tests exécutés sur un ordinateur ; la CI compile l'application et l'ouvre sur un émulateur de montre. Par défaut, la ligne de commande travaille avec un simulateur ; les deux peuvent parler à EH3D-SERVER en HTTPS, ce qui n'a été essayé qu'avec un serveur créé par les tests. Rien n'a été essayé sur une vraie montre, avec un vrai EH3D-SERVER ni sur une machine.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.5` |
 | Maturité | Échafaudage |
-| Tests | 99 |
+| Tests | 103 |
 | Technologies | Rust, Kotlin (application Wear OS) |
 | Sur matériel réel | Non : seulement contre un simulateur |
 
@@ -49,7 +49,7 @@ GPL-3.0-or-later - see LICENSE
 | Domaine | État | Ce que cela signifie ici |
 |---|---|---|
 | Logiciel | 🟡 | Bibliothèque, ligne de commande et application Wear OS, avec un simulateur et une liaison HTTPS avec le serveur. |
-| Tests | 🟡 | 99 tests Rust réussissent (`cargo test`) avec le simulateur et un serveur de test doté de son propre certificat ; l'application a ses propres tests et la CI l'ouvre sur un émulateur. |
+| Tests | 🟡 | 103 tests Rust réussissent (`cargo test`) avec le simulateur et un serveur de test doté de son propre certificat ; l'application a ses propres tests et la CI l'ouvre sur un émulateur. |
 | Utilisation réelle | 🔴 | Jamais exécuté sur une vraie montre, avec un vrai EH3D-SERVER ni sur une machine. |
 | Documentation | 🟡 | README en huit langues, périmètre, exigences, état, politique de sécurité et journal des modifications. |
 
@@ -104,11 +104,11 @@ cargo run -- logout --config watch.cfg
 
 **Sur une montre (Wear OS 3 ou ultérieur).** Le workflow de CI `EH3D Wear OS` produit deux fichiers : un APK de débogage, installable pour un essai (`adb install EH3D-WATCH-wear-debug.apk`), et un APK de release sans signature, signé avant sa publication. Sur la montre, saisissez l'adresse `https://` du serveur, l'empreinte de son certificat (64 chiffres hexadécimaux ou le texte `eh3d-pin:`) et la clé d'un poste de l'application `watch` ; connectez-vous ensuite. La pause d'un travail et la « pause générale » sont désactivées tant que vous ne les activez pas dans Options, et chaque ordre demande une confirmation à l'écran. La configuration et la session sont scellées avec le magasin de clés de la montre et le mot de passe n'est pas conservé.
 
-Un travail qui attend l'opérateur est affiché avec ce qu'il attend, à titre d'avis seulement : rien ne se répond ni ne se commande depuis la montre. « Chercher le serveur » ne propose que les adresses du réseau local qui prouvent l'empreinte ou le texte `eh3d-pin:` déjà saisi. Dans Options, les machines peuvent être relues toutes les 15, 30 ou 60 secondes tant que l'application est au premier plan (désactivé au départ). Rien de cela n'a été essayé sur une vraie montre.
+Un travail qui attend l'opérateur est affiché avec ce qu'il attend. La question ne se répond qu'à la machine ; la suspension de ce travail peut être demandée (si la suspension est activée), et la pause générale la demande aussi. La liste montre aussi les machines de la file de travaux, les imprimantes et les nœuds, dit quand l'une de ces listes n'a pas pu être lue et depuis quand elle a été lue. « Chercher le serveur » ne propose que les adresses du réseau local qui prouvent l'empreinte ou le texte `eh3d-pin:` déjà saisi. Dans Options, les machines peuvent être relues toutes les 15, 30 ou 60 secondes tant que l'application est au premier plan (désactivé au départ), et la montre peut être réglée pour utiliser son propre Wi-Fi (désactivé au départ). À partir d'Android 17, l'application demande l'autorisation du réseau local. Un ordre dont la réponse n'a pas été vue est signalé au démarrage suivant. Rien de cela n'a été essayé sur une vraie montre.
 
 ## 🧪 Tests
 
-`cargo test --workspace` exécute 99 tests sur un ordinateur, avec le simulateur et un serveur de test. La CI vérifie le format, clippy avec les avertissements en erreurs et les tests sous Linux et Windows, les tests et le lint de l'application Wear OS, un démarrage de l'application sur un émulateur de montre et les contrôles du dépôt et de ses images.
+`cargo test --workspace` exécute 103 tests sur un ordinateur, avec le simulateur et un serveur de test. La CI vérifie le format, clippy avec les avertissements en erreurs et les tests sous Linux et Windows, les tests et le lint de l'application Wear OS, un démarrage de l'application sur un émulateur de montre et les contrôles du dépôt et de ses images.
 
 ```bash
 cargo test

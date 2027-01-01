@@ -155,13 +155,15 @@ pub enum Msg {
     AskOther,
     /// Nothing is answered from the watch.
     WaitsGoThere,
-    /// Pause all sent nothing to the jobs that wait.
+    /// Pause all asked the pause of a job that waits.
     StopWaits,
+    /// The pause of a job that waits for the operator was asked.
+    HoldAskedWaiting,
 }
 
 impl Msg {
     /// Every sentence.
-    pub const ALL: [Msg; 42] = [
+    pub const ALL: [Msg; 43] = [
         Msg::Simulator,
         Msg::RealServer,
         Msg::ErrorNoLogin,
@@ -204,6 +206,7 @@ impl Msg {
         Msg::AskOther,
         Msg::WaitsGoThere,
         Msg::StopWaits,
+        Msg::HoldAskedWaiting,
     ];
 
     /// The eight texts, in the order of [`Lang::ALL`].
@@ -620,14 +623,24 @@ impl Msg {
                 "O trabalho espera pelo operador. Nada se responde no relógio: vá até à máquina.",
             ],
             Msg::StopWaits => [
-                "A job that waits for the operator was sent nothing: it goes on when somebody answers at the machine.",
-                "A un trabajo que espera al operario no se le ha enviado nada: seguirá cuando alguien responda en la máquina.",
-                "An einen wartenden Auftrag wurde nichts gesendet: Er läuft weiter, sobald jemand an der Maschine antwortet.",
-                "Rien n'a été envoyé à un travail en attente de l'opérateur : il reprendra quand quelqu'un répondra à la machine.",
-                "A un lavoro in attesa dell'operatore non è stato inviato nulla: riprende quando qualcuno risponde alla macchina.",
-                "作業者を待っているジョブには何も送信していません。機械で応答があると再開します。",
-                "未向等待操作员的任务发送任何指令：有人在机器上应答后它会继续。",
-                "A um trabalho que espera pelo operador não foi enviado nada: continua quando alguém responder na máquina.",
+                "A job waits for the operator: its pause was asked. It still needs an answer there, so go to the machine.",
+                "Un trabajo espera al operario: se ha pedido su pausa y allí sigue pendiente una respuesta. Ve a la máquina.",
+                "Ein Auftrag wartet auf den Bediener: Seine Pause ist angefragt, dort fehlt noch eine Antwort. Gehen Sie zur Maschine.",
+                "Un travail attend l'opérateur : sa pause est demandée et une réponse manque encore là-bas. Allez à la machine.",
+                "Un lavoro attende l'operatore: la pausa è richiesta e lì serve ancora una risposta. Vai alla macchina.",
+                "作業者を待っているジョブがあります。一時停止は依頼しましたが、応答はまだ必要です。機械のところへ行ってください。",
+                "有任务正在等待操作员：已请求暂停，但仍需在机器上应答。请到机器旁。",
+                "Um trabalho espera pelo operador: a pausa foi pedida e falta ainda uma resposta lá. Vá até à máquina.",
+            ],
+            Msg::HoldAskedWaiting => [
+                "Pause asked. The job waits for the operator: go to the machine. This is not an emergency stop.",
+                "Pausa pedida. El trabajo espera al operario: ve a la máquina. No es una parada de emergencia.",
+                "Pause angefragt. Der Auftrag wartet auf den Bediener: Gehen Sie zur Maschine. Das ist kein Nothalt.",
+                "Pause demandée. Le travail attend l'opérateur : allez à la machine. Ce n'est pas un arrêt d'urgence.",
+                "Pausa richiesta. Il lavoro attende l'operatore: vai alla macchina. Non è un arresto di emergenza.",
+                "一時停止を依頼しました。ジョブは作業者を待っています。機械のところへ行ってください。非常停止ではありません。",
+                "已请求暂停。任务正在等待操作员：请到机器旁。这不是紧急停止。",
+                "Pausa pedida. O trabalho espera pelo operador: vá até à máquina. Não é uma paragem de emergência.",
             ],
         }
     }
@@ -691,7 +704,12 @@ mod tests {
             "emergência",
         ];
         for (lang, mark) in Lang::ALL.into_iter().zip(marks) {
-            for msg in [Msg::HoldAsked, Msg::StopSent, Msg::StopNotConfirmed] {
+            for msg in [
+                Msg::HoldAsked,
+                Msg::HoldAskedWaiting,
+                Msg::StopSent,
+                Msg::StopNotConfirmed,
+            ] {
                 assert!(msg.text(lang).contains(mark), "{msg:?} {lang:?}");
             }
         }

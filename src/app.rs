@@ -194,19 +194,33 @@ fn run(request: &Request, lang: Lang, kept: &Kept) -> Result<Value, WatchError> 
             let machines: Vec<Value> = fleet
                 .machines
                 .iter()
-                .take(config.max_machines)
                 .map(|m| {
                     json!({
                         "id": m.id,
                         "name": m.name,
                         "state": watch.state_text(m),
-                        "can_hold": config.soft_hold_enabled && m.job.as_ref().is_some_and(|j| !j.held && j.asks.is_none()),
+                        "can_hold": config.soft_hold_enabled && m.job.as_ref().is_some_and(|j| !j.held),
                         "waits": watch.waits_text(m),
                     })
                 })
+                .chain(fleet.others.iter().map(|o| {
+                    json!({
+                        "id": "",
+                        "name": o.name,
+                        "state": watch.other_text(o),
+                        "can_hold": false,
+                        "waits": null,
+                    })
+                }))
+                .take(config.max_machines)
                 .collect();
-            let left = fleet.machines.len() - machines.len();
-            Ok(json!({ "machines": machines, "left": left }))
+            let left = fleet.machines.len() + fleet.others.len() - machines.len();
+            let note = if fleet.unread {
+                watch.unread_text()
+            } else {
+                ""
+            };
+            Ok(json!({ "machines": machines, "left": left, "note": note }))
         }
         "hold" => {
             let fleet = watch.refresh()?;

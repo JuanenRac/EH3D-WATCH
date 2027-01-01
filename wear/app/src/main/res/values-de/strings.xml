@@ -40,4 +40,11 @@ GPL-3.0-or-later - see LICENSE
     <string name="waiting_count">Warten auf Sie: %1$d</string>
     <string name="refresh_off">Bei offener App aktualisieren: aus</string>
     <string name="refresh_every">Bei offener App aktualisieren: alle %1$d s</string>
+    <string name="pause_job">Diesen Auftrag pausieren</string>
+    <string name="read_age">Vor %1$d s gelesen</string>
+    <string name="read_old">ALT: vor %1$d s gelesen. Aktualisieren.</string>
+    <string name="stale_after">Nach %1$d s als alt markieren</string>
+    <string name="use_wifi_switch">WLAN der Uhr verwenden</string>
+    <string name="order_unanswered">Ein Befehl wurde gesendet und seine Antwort nicht gesehen. Sehen Sie bei den Maschinen nach und nutzen Sie ihre Stopptasten.</string>
+    <string name="no_local_network">Ohne die Berechtigung für Geräte in der Nähe ist der Server nicht erreichbar. Erlauben Sie sie in den Einstellungen der Uhr.</string>
 </resources>

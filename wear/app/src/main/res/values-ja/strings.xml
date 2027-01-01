@@ -40,4 +40,11 @@ GPL-3.0-or-later - see LICENSE
     <string name="waiting_count">操作待ち：%1$d</string>
     <string name="refresh_off">表示中の自動更新：オフ</string>
     <string name="refresh_every">表示中の自動更新：%1$d 秒ごと</string>
+    <string name="pause_job">このジョブを一時停止</string>
+    <string name="read_age">%1$d 秒前に取得</string>
+    <string name="read_old">古い情報：%1$d 秒前に取得。更新してください。</string>
+    <string name="stale_after">%1$d 秒後に古いと表示</string>
+    <string name="use_wifi_switch">時計の Wi-Fi を使う</string>
+    <string name="order_unanswered">指示を送信しましたが、応答を確認できていません。機械を確認し、停止ボタンを使ってください。</string>
+    <string name="no_local_network">付近のデバイスの権限がないため、サーバーに接続できません。時計の設定で許可してください。</string>
 </resources>

@@ -5,10 +5,11 @@
 // =============================================================================
 package es.electrohobby3d.eh3d.watch
 
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.lifecycle.lifecycleScope
 
 class MainActivity : ComponentActivity() {
     private lateinit var controller: Controller
@@ -17,7 +18,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // a button covered by another app is not pressed through it
         window.decorView.filterTouchesWhenObscured = true
-        controller = Controller(Vault(applicationContext), lifecycleScope) { Bridge.call(it) }
+        controller = (application as WatchApplication).controller
+        val granted = checkSelfPermission(LocalNetwork.PERMISSION) == PackageManager.PERMISSION_GRANTED
+        if (savedInstanceState == null && LocalNetwork.missing(Build.VERSION.SDK_INT, granted)) requestPermissions(arrayOf(LocalNetwork.PERMISSION), 1)
         setContent { WatchApp(controller) }
     }
 

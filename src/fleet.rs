@@ -68,11 +68,36 @@ pub struct Machine {
     pub job: Option<Job>,
 }
 
+/// A machine that is not in the fleet: one of the work queue, or a printer or a node the server only watches. It is only told: no order is offered for it alone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Other {
+    /// The name for a person.
+    pub name: String,
+    /// What it is doing, when the server says it.
+    pub state: Option<State>,
+}
+
 /// The machines of the workshop.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Fleet {
     /// The machines, in the order of the answer.
     pub machines: Vec<Machine>,
+    /// The machines of the other lists of the server. [`Fleet::parse`] reads only the fleet and leaves it empty.
+    pub others: Vec<Other>,
+    /// Whether one of the other lists could not be read, so that a machine may be missing.
+    pub unread: bool,
+}
+
+impl State {
+    /// The state a word of the server says.
+    pub fn from_word(word: &str) -> State {
+        match word {
+            "idle" => State::Idle,
+            "busy" => State::Busy,
+            "waiting" => State::Waiting,
+            other => State::Other(other.chars().filter(|c| !c.is_control()).take(16).collect()),
+        }
+    }
 }
 
 /// Whether `id` can be put in the path of an address: letters, digits, `-`, `_` and `.` only, not empty, not longer than [`MAX_ID_CHARS`] and not made of dots.
@@ -184,15 +209,10 @@ impl Fleet {
                 .filter(|c| !c.is_control())
                 .take(MAX_ID_CHARS)
                 .collect();
-            let state = match text(item, "state") {
-                Some("idle") => State::Idle,
-                Some("busy") => State::Busy,
-                Some("waiting") => State::Waiting,
-                Some(other) => {
-                    State::Other(other.chars().filter(|c| !c.is_control()).take(16).collect())
-                }
-                None => return Err(input(format!("{id}: the machine has no state"))),
+            let Some(word) = text(item, "state") else {
+                return Err(input(format!("{id}: the machine has no state")));
             };
+            let state = State::from_word(word);
             let job = job_of(
                 id,
                 item.get("job").unwrap_or(&Value::Null),
@@ -205,7 +225,10 @@ impl Fleet {
                 job,
             });
         }
-        Ok(Fleet { machines })
+        Ok(Fleet {
+            machines,
+            ..Fleet::default()
+        })
     }
 
     /// The machine with this identifier.

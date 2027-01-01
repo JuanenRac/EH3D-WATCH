@@ -9,7 +9,7 @@
 
 use crate::config::Config;
 use crate::error::WatchError;
-use crate::fleet::{safe_id, Ask, Fleet, Machine, State};
+use crate::fleet::{safe_id, Ask, Fleet, Machine, Other, State};
 use crate::lang::{Lang, Msg};
 use crate::stop::{self, Halted, Outcome, StopReport, WorkMachine};
 use crate::transport::{Response, Transport};
@@ -38,7 +38,7 @@ pub enum Hold {
     NothingToHold,
     /// The job was held already; nothing was sent.
     AlreadyHeld,
-    /// The job waits for the operator at the machine; nothing was sent.
+    /// The job waits for the operator at the machine: the server was asked to hold it and said yes, and somebody still has to go to the machine.
     WaitsOperator,
 }
 
@@ -95,13 +95,51 @@ impl<T: Transport> Watch<T> {
         &self.transport
     }
 
-    /// Asks the server for the state of the machines.
+    /// Asks the server for the state of the machines: the fleet, and after it the machines of the work queue, the printers and the nodes. A list after the fleet that
+    /// cannot be read does not hold the others back; it is told.
     pub fn refresh(&mut self) -> Result<Fleet, WatchError> {
+        let mut fleet = self.fleet_only()?;
+        self.add_others(&mut fleet);
+        Ok(fleet)
+    }
+
+    fn fleet_only(&mut self) -> Result<Fleet, WatchError> {
         let response = self.transport.get(FLEET_PATH)?;
         if !(200..300).contains(&response.status) {
             return Err(refusal(&response));
         }
         Fleet::parse(&response.body, self.config.max_body_bytes)
+    }
+
+    fn add_others(&mut self, fleet: &mut Fleet) {
+        let max = self.config.max_body_bytes;
+        match self
+            .read(WORK_MACHINES_PATH)
+            .and_then(|body| stop::work_machines(&body, max))
+        {
+            Ok(machines) => {
+                for machine in machines {
+                    let state = match machine.state.as_deref() {
+                        Some(word) => State::from_word(word),
+                        None if machine.job == Ok(None) => State::Idle,
+                        None => State::Busy,
+                    };
+                    fleet.others.push(Other {
+                        name: machine.name,
+                        state: Some(state),
+                    });
+                }
+            }
+            Err(_) => fleet.unread = true,
+        }
+        for (path, key) in [(PRINTERS_PATH, "printers"), (NODES_PATH, "nodes")] {
+            match self.watched(path, key) {
+                Ok(names) => fleet
+                    .others
+                    .extend(names.into_iter().map(|name| Other { name, state: None })),
+                Err(_) => fleet.unread = true,
+            }
+        }
     }
 
     fn source(&self) -> Msg {
@@ -133,12 +171,7 @@ impl<T: Transport> Watch<T> {
                 what.text(self.lang)
             );
         }
-        let base = match &machine.state {
-            State::Idle => Msg::StateIdle.text(self.lang).to_string(),
-            State::Busy => Msg::StateBusy.text(self.lang).to_string(),
-            State::Waiting => Msg::StateWaiting.text(self.lang).to_string(),
-            State::Other(_) => Msg::StateOther.text(self.lang).to_string(),
-        };
+        let base = self.word_of(&machine.state).to_string();
         match &machine.job {
             Some(job) if job.held => format!("{base}, {}", Msg::Held.text(self.lang)),
             Some(job) => format!("{base} {:.0}%", job.percent),
@@ -146,7 +179,29 @@ impl<T: Transport> Watch<T> {
         }
     }
 
-    /// The sentence for a machine whose job waits for the operator: there is nothing to do from the watch. `None` when it does not wait.
+    fn word_of(&self, state: &State) -> &'static str {
+        match state {
+            State::Idle => Msg::StateIdle.text(self.lang),
+            State::Busy => Msg::StateBusy.text(self.lang),
+            State::Waiting => Msg::StateWaiting.text(self.lang),
+            State::Other(_) => Msg::StateOther.text(self.lang),
+        }
+    }
+
+    /// The sentence of a list that could not be read.
+    pub fn unread_text(&self) -> &'static str {
+        Msg::StopUnread.text(self.lang)
+    }
+
+    /// What a machine of the other lists is doing; a printer or node the server only watches says nothing of it.
+    pub fn other_text(&self, other: &Other) -> &'static str {
+        other
+            .state
+            .as_ref()
+            .map_or(Msg::StateOther.text(self.lang), |state| self.word_of(state))
+    }
+
+    /// The sentence for a machine whose job waits for the operator: the question is answered at the machine, never from the watch. `None` when it does not wait.
     pub fn waits_text(&self, machine: &Machine) -> Option<&'static str> {
         machine
             .job
@@ -159,27 +214,37 @@ impl<T: Transport> Watch<T> {
     pub fn screen(&self, fleet: &Fleet) -> Vec<String> {
         let width = self.config.line_chars;
         let mut lines = vec![cut(self.source().text(self.lang), width)];
-        if fleet.machines.is_empty() {
+        let total = fleet.machines.len() + fleet.others.len();
+        if total == 0 && !fleet.unread {
             lines.push(cut(Msg::NoMachines.text(self.lang), width));
             return lines;
         }
-        for machine in fleet.machines.iter().take(self.config.max_machines) {
-            lines.push(cut(
-                &format!("{}: {}", machine.name, self.state_text(machine)),
-                width,
-            ));
-        }
-        let left = fleet
+        let fleet_lines = fleet
             .machines
-            .len()
-            .saturating_sub(self.config.max_machines);
+            .iter()
+            .map(|m| format!("{}: {}", m.name, self.state_text(m)));
+        let other_lines = fleet
+            .others
+            .iter()
+            .map(|o| format!("{}: {}", o.name, self.other_text(o)));
+        for line in fleet_lines
+            .chain(other_lines)
+            .take(self.config.max_machines)
+        {
+            lines.push(cut(&line, width));
+        }
+        let left = total.saturating_sub(self.config.max_machines);
         if left > 0 {
             lines.push(cut(
                 &format!("+{left} {}", Msg::More.text(self.lang)),
                 width,
             ));
         }
-        // the notice is not cut, and it counts the machines that the screen left out too
+        // the notices are not cut
+        if fleet.unread {
+            lines.push(Msg::StopUnread.text(self.lang).to_string());
+        }
+        // it counts the machines that the screen left out too
         if let Some(notice) = fleet.machines.iter().find_map(|m| self.waits_text(m)) {
             lines.push(notice.to_string());
         }
@@ -207,9 +272,7 @@ impl<T: Transport> Watch<T> {
         let Some(job) = &machine.job else {
             return Ok(Hold::NothingToHold);
         };
-        if job.asks.is_some() {
-            return Ok(Hold::WaitsOperator);
-        }
+        // a job that waits for the operator moves on as soon as somebody answers at the machine, so it is sent the pause too
         if job.held {
             return Ok(Hold::AlreadyHeld);
         }
@@ -222,7 +285,11 @@ impl<T: Transport> Watch<T> {
             .transport
             .post(&format!("/api/v1/jobs/{}/pause", job.id))?;
         if (200..300).contains(&response.status) {
-            Ok(Hold::Asked(job.id.clone()))
+            Ok(if job.asks.is_some() {
+                Hold::WaitsOperator
+            } else {
+                Hold::Asked(job.id.clone())
+            })
         } else {
             Err(refusal(&response))
         }
@@ -238,7 +305,7 @@ impl<T: Transport> Watch<T> {
         if !confirmed {
             return Err(WatchError::StopNotConfirmed);
         }
-        let fleet = self.refresh();
+        let fleet = self.fleet_only();
         let max = self.config.max_body_bytes;
         let work = self
             .read(WORK_MACHINES_PATH)
@@ -254,15 +321,19 @@ impl<T: Transport> Watch<T> {
             match &machine.job {
                 // the fleet also lists the machines of the server that have no job; they are told as such
                 None => report.add(machine.name, Outcome::NoJob),
-                Some(job) if job.asks.is_some() => {
-                    report.add(machine.name, Outcome::WaitsOperator);
-                }
                 Some(job) if job.held => report.add(machine.name, Outcome::AlreadyPaused),
                 Some(job) => {
                     let answer = self
                         .transport
                         .post(&format!("/api/v1/jobs/{}/pause", job.id));
-                    report.add(machine.name, self.paused_as(answer, None));
+                    let outcome = match self.paused_as(answer, None) {
+                        // taken, but the job still waits for an answer at the machine
+                        Outcome::Paused | Outcome::Asked if job.asks.is_some() => {
+                            Outcome::WaitsOperator
+                        }
+                        outcome => outcome,
+                    };
+                    report.add(machine.name, outcome);
                 }
             }
         }
@@ -432,7 +503,7 @@ impl<T: Transport> Watch<T> {
             Hold::Asked(_) => Msg::HoldAsked.text(self.lang),
             Hold::NothingToHold => Msg::HoldNothing.text(self.lang),
             Hold::AlreadyHeld => Msg::HoldAlready.text(self.lang),
-            Hold::WaitsOperator => Msg::WaitsGoThere.text(self.lang),
+            Hold::WaitsOperator => Msg::HoldAskedWaiting.text(self.lang),
         }
     }
 
@@ -472,7 +543,7 @@ mod tests {
         let mut w = watch(Scenario::Busy, false, true);
         let fleet = w.refresh().unwrap();
         let lines = w.screen(&fleet);
-        assert_eq!(lines.len(), 3);
+        assert_eq!(lines.len(), 5);
         assert!(lines[0].starts_with("SIMULATOR"));
         assert_eq!(lines[1], "Bench router: busy 42%");
         assert!(lines[2].contains("idle"));
@@ -526,7 +597,7 @@ mod tests {
         let fleet = w.refresh().unwrap();
         let lines = w.screen(&fleet);
         assert_eq!(lines.len(), 3);
-        assert!(lines[2].starts_with("+1 "));
+        assert!(lines[2].starts_with("+3 "));
     }
 
     #[test]
@@ -665,7 +736,7 @@ mod tests {
     }
 
     #[test]
-    fn a_job_that_waits_for_the_operator_is_told_and_gets_no_order() {
+    fn a_job_that_waits_for_the_operator_is_told_and_gets_the_pause() {
         let config = Config {
             soft_hold_enabled: true,
             software_stop_enabled: true,
@@ -673,20 +744,97 @@ mod tests {
             line_chars: 80,
             ..Config::default()
         };
-        let mut w = Watch::new(Simulator::new(Scenario::Waiting), config, Lang::En);
+        let mut w = Watch::new(Simulator::new(Scenario::Waiting), config.clone(), Lang::En);
         let fleet = w.refresh().unwrap();
         let lines = w.screen(&fleet);
         assert_eq!(lines[1], "Bench router: waits for you: change the tool 2");
         assert!(lines.last().unwrap().contains("go to the machine"));
-        assert_eq!(w.hold(&fleet, MACHINE_ID, true), Ok(Hold::WaitsOperator));
-        assert!(w.transport().requests.iter().all(|(m, _)| m == "GET"));
+        let told = w.hold(&fleet, MACHINE_ID, true).unwrap();
+        assert_eq!(posts(w.transport()), ["/api/v1/jobs/job-1/pause"]);
+        let text = w.hold_text(&told);
+        assert!(text.contains("go to the machine"), "{text}");
+        assert!(text.contains("not an emergency stop"), "{text}");
+        let mut w = Watch::new(Simulator::new(Scenario::Waiting), config, Lang::En);
         let report = w.stop_all(true).unwrap();
+        assert!(posts(w.transport()).contains(&"/api/v1/jobs/job-1/pause"));
         assert_eq!(report.machines[0].outcome, Outcome::WaitsOperator);
         assert!(report.needs_attention());
-        assert!(!posts(w.transport()).contains(&"/api/v1/jobs/job-1/pause"));
         let screen = w.stop_screen(&report);
         assert_eq!(screen[2], "waits for you: Bench router");
-        assert!(screen.iter().any(|l| l.contains("was sent nothing")));
+        assert!(screen.iter().any(|l| l.contains("go to the machine")));
+        assert!(screen.iter().all(|l| !l.contains("was sent nothing")));
+    }
+
+    #[test]
+    fn a_waiting_job_whose_pause_is_refused_is_told_as_refused() {
+        let config = Config {
+            software_stop_enabled: true,
+            line_chars: 80,
+            ..Config::default()
+        };
+        let server = Fixed(vec![
+            (
+                FLEET_PATH,
+                200,
+                r#"{"machines":[{"id":"d","name":"Drill","state":"waiting","job":{"id":"j","pause":{"kind":"resume"}}}]}"#,
+            ),
+            (WORK_MACHINES_PATH, 200, r#"{"machines":[]}"#),
+            ("/api/v1/jobs/j/pause", 409, r#"{"error":"not_in_state"}"#),
+            (PRINTERS_PATH, 200, r#"{"printers":[]}"#),
+            (NODES_PATH, 200, r#"{"nodes":[]}"#),
+        ]);
+        let mut w = Watch::new(server, config, Lang::En);
+        let report = w.stop_all(true).unwrap();
+        assert_eq!(outcomes(&report), [("Drill", Outcome::Refused)]);
+    }
+
+    #[test]
+    fn the_screen_shows_the_machines_of_the_work_queue_and_the_watched_ones() {
+        let config = Config {
+            line_chars: 80,
+            ..Config::default()
+        };
+        let server = Fixed(vec![
+            (FLEET_PATH, 200, r#"{"machines":[]}"#),
+            (
+                WORK_MACHINES_PATH,
+                200,
+                r#"{"machines":[{"id":"c","name":"CNC","plugin":"cnc","state":"busy","job":"j","capabilities":{"pause":"all"}},{"id":"l","name":"Laser","plugin":"laser","job":null,"capabilities":{"pause":"all"}}]}"#,
+            ),
+            (
+                PRINTERS_PATH,
+                200,
+                r#"{"printers":[{"id":"p","name":"Printer","enabled":true}]}"#,
+            ),
+            (NODES_PATH, 501, r#"{"error":"pnp_nodes_off"}"#),
+        ]);
+        let mut w = Watch::new(server, config, Lang::En);
+        let fleet = w.refresh().unwrap();
+        let lines = w.screen(&fleet);
+        assert!(lines.iter().any(|l| l == "CNC: busy"), "{lines:?}");
+        assert!(lines.iter().any(|l| l == "Laser: idle"), "{lines:?}");
+        assert!(
+            lines.iter().any(|l| l == "Printer: unknown state"),
+            "{lines:?}"
+        );
+        assert!(lines.iter().all(|l| l != "No machines"), "{lines:?}");
+    }
+
+    #[test]
+    fn a_list_that_cannot_be_read_is_told_on_the_screen() {
+        let config = Config {
+            line_chars: 80,
+            ..Config::default()
+        };
+        let server = Fixed(vec![(FLEET_PATH, 200, r#"{"machines":[]}"#)]);
+        let mut w = Watch::new(server, config, Lang::En);
+        let fleet = w.refresh().unwrap();
+        let lines = w.screen(&fleet);
+        assert!(
+            lines.iter().any(|l| l.contains("could not be read")),
+            "{lines:?}"
+        );
+        assert!(lines.iter().all(|l| l != "No machines"), "{lines:?}");
     }
 
     fn stopping(scenario: Scenario) -> Watch<Simulator> {

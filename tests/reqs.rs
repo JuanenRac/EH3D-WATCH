@@ -329,3 +329,12 @@ fn the_scope_says_what_the_program_never_decides() {
     assert!(text.contains("emergency stop"));
     assert!(text.contains("limits"));
 }
+
+#[test]
+fn a_change_of_documents_only_runs_these_tests() {
+    let workflow = lf(&read(".github/workflows/rust.yml"));
+    assert!(
+        !workflow.contains("**.md"),
+        "rust.yml skips the changes of documents, and these tests read the documents"
+    );
+}

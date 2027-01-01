@@ -40,4 +40,11 @@ GPL-3.0-or-later - see LICENSE
     <string name="waiting_count">En attente de vous : %1$d</string>
     <string name="refresh_off">Actualiser à l\'écran : non</string>
     <string name="refresh_every">Actualiser à l\'écran : toutes les %1$d s</string>
+    <string name="pause_job">Suspendre ce travail</string>
+    <string name="read_age">Lu il y a %1$d s</string>
+    <string name="read_old">ANCIEN : lu il y a %1$d s. Actualisez.</string>
+    <string name="stale_after">Marquer comme ancien après %1$d s</string>
+    <string name="use_wifi_switch">Utiliser le Wi-Fi de la montre</string>
+    <string name="order_unanswered">Un ordre a été envoyé et sa réponse n\'a pas été vue. Vérifiez les machines et utilisez leurs boutons d\'arrêt.</string>
+    <string name="no_local_network">Sans l\'autorisation des appareils à proximité, le serveur est injoignable. Accordez-la dans les réglages de la montre.</string>
 </resources>

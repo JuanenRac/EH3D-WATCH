@@ -3,12 +3,12 @@ name: EH3D Rust CI
 on:
   push:
     branches: [main]
+    # the documents are not ignored: tests/reqs.rs reads them
     paths-ignore:
-      - "**.md"
       - "images/**"
   pull_request:
+    # the documents are not ignored: tests/reqs.rs reads them
     paths-ignore:
-      - "**.md"
       - "images/**"
   workflow_dispatch:
 

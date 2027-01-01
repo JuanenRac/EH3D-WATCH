@@ -621,7 +621,7 @@ fn a_search_offers_only_the_servers_that_prove_the_pin() {
 }
 
 #[test]
-fn the_application_tells_a_job_that_waits_and_sends_it_nothing() {
+fn the_application_tells_a_job_that_waits_and_sends_it_the_pause() {
     let server = start();
     let pin = server.pin.clone();
     let token = app_login(&server, &pin);
@@ -637,7 +637,7 @@ fn the_application_tells_a_job_that_waits_and_sends_it_nothing() {
         drill["state"], "waits for you: change the tool 4",
         "{answer}"
     );
-    assert_eq!(drill["can_hold"], false);
+    assert_eq!(drill["can_hold"], true);
     assert!(drill["waits"]
         .as_str()
         .unwrap()
@@ -649,5 +649,7 @@ fn the_application_tells_a_job_that_waits_and_sends_it_nothing() {
         json!({"token": token, "soft_hold": true, "confirmed": true, "machine": "drill"}),
     );
     assert_eq!(held["ok"], true, "{held}");
-    assert!(!server.seen().iter().any(|l| l.ends_with("/pause")));
+    assert!(server
+        .seen()
+        .contains(&"POST /api/v1/jobs/j1/pause".to_string()));
 }
