@@ -227,20 +227,11 @@ fn run(request: &Request, lang: Lang, kept: &Kept) -> Result<Value, WatchError> 
             let held = watch.hold(&fleet, &request.machine, request.confirmed)?;
             Ok(json!({ "lines": [watch.hold_text(&held)] }))
         }
-        _ => match watch.stop_all(request.confirmed) {
-            Ok(report) => Ok(json!({ "lines": watch.stop_screen(&report) })),
-            Err(error) => {
-                // without a report the pause may not have arrived, and the person has to be told
-                let unsure = watch.stop_unsure_text(&error);
-                let mut lines = vec![watch.error_text(&error)];
-                lines.extend(unsure);
-                if unsure.is_some() {
-                    Ok(json!({ "lines": lines }))
-                } else {
-                    Err(error)
-                }
-            }
-        },
+        _ => {
+            // without a report it is a failure, never an answer like the others; `sentence` adds that the pause may not have arrived
+            let report = watch.stop_all(request.confirmed)?;
+            Ok(json!({ "lines": watch.stop_screen(&report) }))
+        }
     }
 }
 
@@ -253,10 +244,13 @@ fn sentence(error: &WatchError, op: &str, lang: Lang) -> String {
     );
     let mut text = watch.error_text(error).to_string();
     // an order that failed before there was a report: the person has to act on the machine
-    if matches!(op, "hold" | "stop_all") && matches!(error, WatchError::Link(_)) {
-        if let Some(unsure) = watch.stop_unsure_text(error) {
-            text = format!("{text} {unsure}");
-        }
+    let unsure = match op {
+        "stop_all" => watch.stop_unsure_text(error),
+        "hold" => watch.hold_unsure_text(error),
+        _ => None,
+    };
+    if let Some(unsure) = unsure {
+        text = format!("{text} {unsure}");
     }
     text
 }
@@ -366,6 +360,37 @@ mod tests {
             .unwrap()
             .contains("stop button"));
         assert_eq!(answer["token"], "t");
+    }
+
+    #[test]
+    fn a_pause_of_everything_that_reached_nobody_is_not_answered_as_done() {
+        let mut request = setup("stop_all");
+        request["token"] = json!("t");
+        request["pause_all"] = json!(true);
+        request["confirmed"] = json!(true);
+        let answer = ask(request);
+        assert_eq!(answer["ok"], false, "{answer}");
+        assert_eq!(answer["error"]["kind"], "link", "{answer}");
+        assert!(answer["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("stop button"));
+    }
+
+    #[test]
+    fn a_pause_the_server_may_have_run_says_so() {
+        let answered = |status| WatchError::Server {
+            status,
+            code: "unknown".to_string(),
+        };
+        for status in [500, 502, 504] {
+            let text = sentence(&answered(status), "hold", Lang::En);
+            assert!(text.contains("stop button"), "{status}: {text}");
+        }
+        for status in [403, 409, 501] {
+            let text = sentence(&answered(status), "hold", Lang::En);
+            assert!(!text.contains("stop button"), "{status}: {text}");
+        }
     }
 
     #[test]

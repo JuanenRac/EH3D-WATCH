@@ -19,8 +19,13 @@ All notable changes to this project are documented here.
 
 - **Wear OS: the answer of an order is kept when the screen is closed or made again (fix):** the session and the result could be lost. If the application ends before the answer, the next start says that an order got no answer.
 - A change of documents only now runs the tests that read the documents.
+- **A "pause all" that reached nobody is a failure on the screen (fix, simulator and test server only):** it was drawn like a good result, and a session that had ended did not lead to the login.
+- **A 5xx answer to the pause of a machine says that the pause may not have arrived (fix, simulator and test server only):** a 502 or 504 was told as a refusal only.
+- **Wear OS: the session is renewed again after an hour (fix, not tried on a watch):** it was renewed once for each start of the application, so an application that stayed alive ended at the login.
 
 ### Security
+
+- **Wear OS: a new set-up closes the session of the old one on its server (fix, not tried on a watch):** it stayed valid until it ended by itself.
 
 - **The saved session belongs to one server (changes behaviour):** the session file of `eh3d-watch` is kept under the fingerprint of the certificate, so settings with the fingerprint of another server do not send it there. A server that moved and proves the same certificate keeps the session. **The session saved by an earlier version is not read: log in once more** (`eh3d-watch login`). The application on the watch keeps its session as before.
 - **Shared server client:** one try has one time limit and an answer cut short is an error.

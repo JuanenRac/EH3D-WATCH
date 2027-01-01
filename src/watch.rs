@@ -497,6 +497,18 @@ impl<T: Transport> Watch<T> {
         }
     }
 
+    /// The same for the pause of one machine: the link failed, or the answer is a 5xx that does not say whether the server ran it (a proxy in front answers 502 or
+    /// 504). A 501 says it did not.
+    pub fn hold_unsure_text(&self, error: &WatchError) -> Option<&'static str> {
+        match error {
+            WatchError::Link(_) => self.stop_unsure_text(error),
+            WatchError::Server { status, .. } if *status >= 500 && *status != 501 => {
+                self.stop_unsure_text(error)
+            }
+            _ => None,
+        }
+    }
+
     /// The sentence that tells a person how a hold ended.
     pub fn hold_text(&self, outcome: &Hold) -> &'static str {
         match outcome {

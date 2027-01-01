@@ -215,7 +215,13 @@ fn run_inner(
                     let _ = writeln!(out, "{}", watch.hold_text(&outcome));
                     Ok(0)
                 }
-                Err(e) => Ok(fail(Some(&watch), &e, err)),
+                Err(e) => {
+                    let code = fail(Some(&watch), &e, err);
+                    if let Some(text) = watch.hold_unsure_text(&e) {
+                        let _ = writeln!(err, "{text}");
+                    }
+                    Ok(code)
+                }
             }
         }
         "stop-all" => {
