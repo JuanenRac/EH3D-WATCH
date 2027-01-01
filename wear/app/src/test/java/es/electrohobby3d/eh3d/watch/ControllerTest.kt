@@ -216,6 +216,30 @@ class ControllerTest {
     }
 
     @Test
+    fun a_new_set_up_closes_the_session_of_the_old_one_first() {
+        val c = controller(ready)
+        c.saveSetup("https://other", "cd", "key2")
+        val out = asked.single { it.getString("op") == "logout" }
+        assertEquals("https://cm5.local", out.getString("address"))
+        assertEquals("t", out.getString("token"))
+        assertEquals("", c.setup.token)
+    }
+
+    @Test
+    fun the_session_is_renewed_again_after_a_long_time() {
+        var clock = 1_000L
+        val c = Controller(Memory(ready), CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, { "en" }, now = { clock }) { text ->
+            asked += JSONObject(text)
+            """{"ok":true,"token":"t","machines":[]}"""
+        }
+        c.refresh()
+        c.refresh()
+        clock += 2 * 3_600_000
+        c.refresh()
+        assertEquals(listOf(true, false, true), asked.map { it.getBoolean("renew") })
+    }
+
+    @Test
     fun a_new_set_up_drops_the_session_and_a_refused_one_is_not_kept() {
         val c = controller(ready) { """{"ok":false,"token":"","error":{"kind":"setup","message":"m"}}""" }
         c.changeSetup()

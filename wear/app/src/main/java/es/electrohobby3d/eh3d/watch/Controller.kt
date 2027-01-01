@@ -98,7 +98,7 @@ class Controller(
         readAt = if (reply.ok) now() else null
     }
 
-    private var renewed = false
+    private var renewedAt: Long? = null
     private var open = false
     private var ticking: Job? = null
 
@@ -226,6 +226,11 @@ class Controller(
         failure = null
         scope.launch {
             val reply = withContext(io) { parseReply(runCatching { call(buildRequest(Op.Check, next, lang())) }.getOrDefault("")) }
+            // the session of the old set-up is closed on its server; a server that cannot be reached does not hold the new set-up back
+            if (reply.ok && setup.token.isNotEmpty()) {
+                val out = buildRequest(Op.Logout, setup, lang())
+                withContext(io) { runCatching { call(out) } }
+            }
             busy = false
             if (reply.ok) {
                 keep(next)
@@ -247,12 +252,16 @@ class Controller(
         }
     }
 
-    fun refresh() = run(Op.Status, Extra(renew = !renewed)) {
-        if (it.ok) {
-            renewed = true
-            show(it)
-        } else if (it.failure == Failure.Session) {
-            screen = Screen.Login
+    /** A session lasts some hours on the server and the application may live longer: it is renewed again when the last renewal is old. */
+    fun refresh() {
+        val due = renewedAt.let { it == null || now() - it >= RENEW_AFTER_MS }
+        run(Op.Status, Extra(renew = due)) {
+            if (it.ok) {
+                if (due) renewedAt = now()
+                show(it)
+            } else if (it.failure == Failure.Session) {
+                screen = Screen.Login
+            }
         }
     }
 
@@ -318,6 +327,8 @@ class Controller(
     }
 
     companion object {
+        private const val RENEW_AFTER_MS = 3_600_000L
+
         fun firstScreen(setup: Setup): Screen = when {
             !setup.complete -> Screen.SetUp
             setup.token.isEmpty() -> Screen.Login
