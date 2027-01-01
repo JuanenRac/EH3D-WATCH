@@ -11,9 +11,11 @@
   "stack": "rust",
   "technologies": [
     "Rust",
+    "Kotlin",
+    "Wear OS",
     "Markdown"
   ],
-  "deployment_target": "user-pc",
+  "deployment_target": "mobile",
   "maturity": "scaffolding",
   "evidence": "simulator",
   "hardware_bound": false,

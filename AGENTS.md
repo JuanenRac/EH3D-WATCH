@@ -1,6 +1,6 @@
 # AGENTS.md: rules for anyone who changes EH3D-WATCH
 
-EH3D-WATCH: the minimal wrist companion of the EH3D workshop; today a library and a command line that run against a simulator of the server. Software licence: GPL-3.0-or-later; every source file starts with an SPDX header.
+EH3D-WATCH: the minimal wrist companion of the EH3D workshop; today a Rust library, a command line and a Wear OS application on the same logic. They run against a simulator of the server or talk to EH3D-SERVER over HTTPS, which was tried only against a server made by the tests. Software licence: GPL-3.0-or-later; every source file starts with an SPDX header.
 
 ## 1. Before you start
 
@@ -27,7 +27,7 @@ EH3D-WATCH: the minimal wrist companion of the EH3D workshop; today a library an
 
 - The watch only ever asks for pauses: the `pause` of one job, or of the job of every machine ("pause all", the command `stop-all`). It never asks for a stop, an emergency stop or a cancel. A pause is not an emergency stop, and every sentence that says one was asked also says so. "Pause all" always needs a confirmation of the person.
 - A machine is shown as stopped only when the server answers so for that machine; a stop that fails says that it may not have arrived.
-- Only the simulator of the server is used until a real connection has been decided and tested on its own; nothing here is tried on a real machine.
+- The tests use the simulator and a server of their own; nothing here is tried against a real server, on a real watch or on a real machine without the owner deciding it.
 
 ## 5. Evidence
 
