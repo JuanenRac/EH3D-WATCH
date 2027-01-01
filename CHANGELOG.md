@@ -7,6 +7,23 @@ All notable changes to this project are documented here.
 ### Changed
 
 - **A pause of one machine is sent only for the job that was on the screen (changes behaviour, simulator and test server only, not tried on a watch):** when the machine has another job by the time it is confirmed, nothing is paused and the watch says to look again.
+
+### Fixed
+
+- **Wear OS: a set-up or session that cannot be kept is said on the screen, and what was kept before stays (fix, not tried on a watch):** it was deleted without a word.
+- **The sentences that existed only in English are in the eight languages (fix):** a request that is not understood, and what `login` and `logout` answer. Technical details of errors stay in English.
+- **A name with several addresses is tried address by address when the public key pin is read (fix, tried on this computer's sockets only):** only the first one was tried.
+- **Wear OS: "Find the server" offers a server found by another address than the name in the pairing text (fix, simulator and test server only):** the key it proves says which server it is; choosing it keeps the key without the name.
+- **Wear OS: the set-up screen says it is working during a search, and the back gesture gives the search up (fix, not tried on a watch).**
+
+### Documentation
+
+- `AGENTS.md`, the manifest and the banner describe the Wear OS application and the link to the server; duplicated headings and blocks are removed, and the Gradle wrapper checks the sum of the distribution it downloads.
+
+## [0.0.6] - Honest orders, renewed sessions and every machine on the screen (not tried on a watch)
+
+### Changed
+
 - **A job that waits for the operator is sent the pause (changes behaviour, simulator and test server only):** `hold`, the application and "pause all" asked for nothing, and the machine moved on as soon as somebody answered at it. The question itself is still answered only at the machine, and the watch says to go there.
 - **The screen shows every machine (simulator and test server only):** after the fleet come the machines of the work queue, the printers and the nodes, and a list that could not be read is told. Before, a workshop with no drilling machine was shown as having none.
 
@@ -20,15 +37,6 @@ All notable changes to this project are documented here.
 
 - **Wear OS: the answer of an order is kept when the screen is closed or made again (fix):** the session and the result could be lost. If the application ends before the answer, the next start says that an order got no answer.
 - A change of documents only now runs the tests that read the documents.
-- **Wear OS: a set-up or session that cannot be kept is said on the screen, and what was kept before stays (fix, not tried on a watch):** it was deleted without a word.
-- **The sentences that existed only in English are in the eight languages (fix):** a request that is not understood, and what `login` and `logout` answer. Technical details of errors stay in English.
-- **A name with several addresses is tried address by address when the public key pin is read (fix, tried on this computer's sockets only):** only the first one was tried.
-- **Wear OS: "Find the server" offers a server found by another address than the name in the pairing text (fix, simulator and test server only):** the key it proves says which server it is; choosing it keeps the key without the name.
-- **Wear OS: the set-up screen says it is working during a search, and the back gesture gives the search up (fix, not tried on a watch).**
-
-### Documentation
-
-- `AGENTS.md`, the manifest and the banner describe the Wear OS application and the link to the server; duplicated headings and blocks are removed, and the Gradle wrapper checks the sum of the distribution it downloads.
 - **A "pause all" that reached nobody is a failure on the screen (fix, simulator and test server only):** it was drawn like a good result, and a session that had ended did not lead to the login.
 - **A 5xx answer to the pause of a machine says that the pause may not have arrived (fix, simulator and test server only):** a 502 or 504 was told as a refusal only.
 - **Wear OS: the session is renewed again after an hour (fix, not tried on a watch):** it was renewed once for each start of the application, so an application that stayed alive ended at the login.
@@ -71,11 +79,13 @@ All notable changes to this project are documented here.
 - **An application for Wear OS (built and opened on an emulator by the CI, not tried on a real watch or against a real server).** It runs the same Rust logic as the command line: the state of the machines, a soft pause of one job and "pause all", both off until switched on and always confirmed on the screen; no order starts, resumes, moves, heats or fires anything. The watch is set up with the address of the server, the certificate fingerprint (or the `eh3d-pin:` text of pairing) and the key of a station of the application `watch`; the set-up and the session are sealed with the keystore of the watch and the password is not kept. The application is in the eight languages. The CI builds a debug APK and an unsigned release APK.
 - **The pin can be given as `eh3d-pin:<base64>` (the public key of a certificate):** a TLS handshake that sends no request finds the certificate that has that key, which is then pinned by its fingerprint. A key of an authority of the chain counts only for a certificate it really signed.
 
-- **The watch can talk to EH3D-SERVER directly (tried against a server of the tests only, not on a watch or a real server).** With `transport = server` it connects over HTTPS to a certificate pinned by its fingerprint, with the client of EH3D-COMMON. The watch is a station of the application `watch`: its key goes with the login of the person (`login`, `logout`), only the session is kept, a key registered for another application is refused, a dropped link is tried again and, with `server_mdns = on`, a server that moved is looked for (`discover`) and used only if it proves the pinned certificate. The hold and "pause all" keep their switches and confirmations, and no request starts, resumes or moves anything. The simulator stays the default; the error `EH3D-WATCH-005` is retired and `EH3D-WATCH-006` (no session) is new. Building now needs EH3D-COMMON beside this repository.
-
 ### Changed
 
 - **The workflows are checked by zizmor, as advice:** `.github/workflows/zizmor.yml` calls the shared reusable workflow, pinned by its full commit; only a finding of high severity fails the run, and everything from low severity up is listed in the summary of the run.
+
+### Added
+
+- **The watch can talk to EH3D-SERVER directly (tried against a server of the tests only, not on a watch or a real server).** With `transport = server` it connects over HTTPS to a certificate pinned by its fingerprint, with the client of EH3D-COMMON. The watch is a station of the application `watch`: its key goes with the login of the person (`login`, `logout`), only the session is kept, a key registered for another application is refused, a dropped link is tried again and, with `server_mdns = on`, a server that moved is looked for (`discover`) and used only if it proves the pinned certificate. The hold and "pause all" keep their switches and confirmations, and no request starts, resumes or moves anything. The simulator stays the default; the error `EH3D-WATCH-005` is retired and `EH3D-WATCH-006` (no session) is new. Building now needs EH3D-COMMON beside this repository.
 
 ## [0.0.2] - Stop-all from the watch only asks for pauses, never an emergency stop (not tried on a watch)
 
